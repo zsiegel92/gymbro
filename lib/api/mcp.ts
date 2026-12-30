@@ -24,6 +24,7 @@ import {
 } from "../gym/schemas";
 import * as workouts from "../workouts/queries";
 import {
+  appendPlanInput,
   logInput,
   sessionInput,
   startInput,
@@ -177,7 +178,7 @@ export function trainingTools(userId: string) {
   tool(
     "workout_queue",
     "Workout queue",
-    "Find recovered exercises and suggested sets. To queue a custom workout, call workout_start with exercises or workout_set_plan for an existing workout.",
+    "Find recovered exercises and suggested sets. To queue exercises in a workout, use workout_start or workout_add_exercises.",
     empty,
     () => workouts.getQueue(userId),
     true,
@@ -289,8 +290,8 @@ export function trainingTools(userId: string) {
   );
   tool(
     "workout_start",
-    "Start workout",
-    "Create a workout at a gym on the local calendar day. Pass exercises in workout order to queue them before any sets are done. Get exercise and gym IDs from gym_setup. Set targetSets and targetWeight when known; omit unknown targets. Use notes for cues such as per-hand weight.",
+    "Create workout session",
+    "Create a new workout for the given gym and local date. Use the returned id as sessionId. Omit exercises to create an empty session, or include them in workout order to queue them immediately. You can add exercises later with workout_add_exercises. Get gym and exercise IDs from gym_setup.",
     startInput,
     (i) => workouts.startVisit(userId, i),
   );
@@ -311,9 +312,16 @@ export function trainingTools(userId: string) {
     true,
   );
   tool(
+    "workout_add_exercises",
+    "Queue exercises in a workout",
+    "Append exercises in order to an unfinished workout. Use a sessionId from workout_start or workout_sessions. Existing entries stay in place with their original targets, so retrying the same request is safe. Leave unknown targets blank. Returns the full saved plan.",
+    appendPlanInput,
+    (i) => workouts.appendWorkoutExercises(userId, i),
+  );
+  tool(
     "workout_set_plan",
-    "Save workout plan",
-    "Replace the full ordered exercise plan of an active workout without recording sets or changing rotation. To add exercises while keeping existing ones, read workout_plan and include its exercises in the new list. An empty list restores the automatic queue.",
+    "Replace workout plan",
+    "Replace the full ordered exercise plan of an active workout. Use workout_add_exercises to append without replacing existing entries. An empty list restores the automatic queue.",
     sessionInput.extend(workoutPlan.shape),
     ({ sessionId, exercises }) =>
       workouts.saveWorkoutPlan(userId, sessionId, { exercises }),

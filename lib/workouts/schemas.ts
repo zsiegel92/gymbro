@@ -47,9 +47,10 @@ export const plannedExercise = z.object({
     .describe("Optional cues, such as weight per hand."),
 });
 export type PlannedExercise = z.infer<typeof plannedExercise>;
+export const workoutPlanLimit = 100;
 const plan = plannedExercise
   .array()
-  .max(100)
+  .max(workoutPlanLimit)
   .refine(
     (items) =>
       new Set(items.map((item) => item.exerciseId)).size === items.length,
@@ -57,6 +58,10 @@ const plan = plannedExercise
   );
 export const workoutPlan = z.object({ exercises: plan });
 export type WorkoutPlan = z.infer<typeof workoutPlan>;
+export const appendPlanInput = sessionInput.extend({
+  exercises: plan.min(1),
+});
+export type AppendPlanInput = z.infer<typeof appendPlanInput>;
 export const plannedVisit = visit.extend(workoutPlan.shape);
 export type PlannedVisit = z.infer<typeof plannedVisit>;
 export const startInput = visit.pick({ day: true, gymId: true }).extend({

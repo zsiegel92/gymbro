@@ -16,6 +16,7 @@ import { getSetup } from "../gym/queries";
 import { settings, weights } from "../gym/schemas";
 import { buildQueue, progressWindow } from "./queue";
 import {
+  type AppendPlanInput,
   type PlannedExercise,
   plannedVisit,
   type StartInput,
@@ -24,9 +25,28 @@ import {
   visit,
   type WorkoutPlan,
   type WorkoutSetInput,
+  workoutPlanLimit,
 } from "./schemas";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+const sessionScope = (userId: string, sessionId: string) =>
+  and(eq(workoutSessions.userId, userId), eq(workoutSessions.id, sessionId));
+const planScope = (userId: string, sessionId: string) =>
+  and(
+    eq(workoutExercises.userId, userId),
+    eq(workoutExercises.sessionId, sessionId),
+  );
+
+async function lockSession(tx: Transaction, userId: string, sessionId: string) {
+  const [row] = await tx
+    .select()
+    .from(workoutSessions)
+    .where(sessionScope(userId, sessionId))
+    .for("update");
+  if (!row) throw new ApiError(404, "Workout not found");
+  return visit.parse(row);
+}
 
 const dbSet = set.extend({
   createdAt: z.date().transform((date) => date.toISOString()),
@@ -119,17 +139,7 @@ export async function recordSet(
       throw new ApiError(400, "Set does not match the exercise equipment");
     }
 
-    const [current] = await tx
-      .select()
-      .from(workoutSessions)
-      .where(
-        and(
-          eq(workoutSessions.userId, userId),
-          eq(workoutSessions.id, sessionId),
-        ),
-      )
-      .for("update");
-    if (!current) throw new ApiError(404, "Workout not found");
+    const current = await lockSession(tx, userId, sessionId);
     const [prior] = await tx
       .select()
       .from(workoutSets)
@@ -212,6 +222,7 @@ async function insertPlan(
   userId: string,
   session: Visit,
   plan: PlannedExercise[],
+  startPosition = 0,
 ) {
   if (!plan.length) return [];
   const available = await tx
@@ -240,42 +251,40 @@ async function insertPlan(
       "Each exercise must use equipment available at this gym",
     );
   }
-  const rows = await tx
-    .insert(workoutExercises)
-    .values(
-      plan.map((item, position) => ({
-        ...item,
-        userId,
-        sessionId: session.id,
-        position,
-      })),
-    )
-    .returning();
-  return rows.sort((a, b) => a.position - b.position);
+  const rows = plan.map(
+    ({ exerciseId, targetSets, targetWeight, notes }, index) => ({
+      userId,
+      sessionId: session.id,
+      exerciseId,
+      targetSets: targetSets ?? null,
+      targetWeight: targetWeight ?? null,
+      notes: notes ?? null,
+      position: startPosition + index,
+    }),
+  );
+  await tx.insert(workoutExercises).values(rows);
+  return rows;
 }
 
 export async function getWorkoutPlan(userId: string, sessionId: string) {
-  const [session] = await db
-    .select()
-    .from(workoutSessions)
-    .where(
-      and(
-        eq(workoutSessions.userId, userId),
-        eq(workoutSessions.id, sessionId),
-      ),
-    );
-  if (!session) throw new ApiError(404, "Workout not found");
   const rows = await db
-    .select()
-    .from(workoutExercises)
-    .where(
+    .select({ session: workoutSessions, entry: workoutExercises })
+    .from(workoutSessions)
+    .leftJoin(
+      workoutExercises,
       and(
-        eq(workoutExercises.userId, userId),
-        eq(workoutExercises.sessionId, sessionId),
+        eq(workoutExercises.userId, workoutSessions.userId),
+        eq(workoutExercises.sessionId, workoutSessions.id),
       ),
     )
+    .where(sessionScope(userId, sessionId))
     .orderBy(workoutExercises.position);
-  return plannedVisit.parse({ ...session, exercises: rows });
+  const session = rows[0]?.session;
+  if (!session) throw new ApiError(404, "Workout not found");
+  return plannedVisit.parse({
+    ...session,
+    exercises: rows.flatMap(({ entry }) => entry ?? []),
+  });
 }
 
 export async function saveWorkoutPlan(
@@ -284,41 +293,53 @@ export async function saveWorkoutPlan(
   { exercises: plan }: WorkoutPlan,
 ) {
   return db.transaction(async (tx) => {
-    const [row] = await tx
-      .select()
-      .from(workoutSessions)
-      .where(
-        and(
-          eq(workoutSessions.userId, userId),
-          eq(workoutSessions.id, sessionId),
-        ),
-      )
-      .for("update");
-    if (!row) throw new ApiError(404, "Workout not found");
-    const session = visit.parse(row);
+    const session = await lockSession(tx, userId, sessionId);
     if (session.finished) throw new ApiError(409, "Workout finished");
-    await tx
-      .delete(workoutExercises)
-      .where(
-        and(
-          eq(workoutExercises.userId, userId),
-          eq(workoutExercises.sessionId, sessionId),
-        ),
-      );
+    await tx.delete(workoutExercises).where(planScope(userId, sessionId));
     const rows = await insertPlan(tx, userId, session, plan);
     return plannedVisit.parse({ ...session, exercises: rows });
   });
 }
+
+export async function appendWorkoutExercises(
+  userId: string,
+  { sessionId, exercises: additions }: AppendPlanInput,
+) {
+  return db.transaction(async (tx) => {
+    const session = await lockSession(tx, userId, sessionId);
+    if (session.finished) throw new ApiError(409, "Workout finished");
+    const existing = await tx
+      .select()
+      .from(workoutExercises)
+      .where(planScope(userId, sessionId))
+      .orderBy(workoutExercises.position);
+    const queued = new Set(existing.map((item) => item.exerciseId));
+    const pending = additions.filter((item) => !queued.has(item.exerciseId));
+    if (existing.length + pending.length > workoutPlanLimit) {
+      throw new ApiError(
+        400,
+        `A workout can contain at most ${workoutPlanLimit} planned exercises`,
+      );
+    }
+    const added = await insertPlan(
+      tx,
+      userId,
+      session,
+      pending,
+      (existing.at(-1)?.position ?? -1) + 1,
+    );
+    return plannedVisit.parse({
+      ...session,
+      exercises: [...existing, ...added],
+    });
+  });
+}
+
 export async function finishVisit(userId: string, sessionId: string) {
   const [row] = await db
     .update(workoutSessions)
     .set({ finished: true })
-    .where(
-      and(
-        eq(workoutSessions.userId, userId),
-        eq(workoutSessions.id, sessionId),
-      ),
-    )
+    .where(sessionScope(userId, sessionId))
     .returning();
   if (!row) throw new ApiError(404, "Workout not found");
   return visit.parse(row);

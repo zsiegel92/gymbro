@@ -86,7 +86,7 @@ export const workoutRoutes = router()
       path: "/sessions/finish",
       tags,
       summary: "Finish a workout",
-      request: body(logInput.pick({ sessionId: true })),
+      request: body(sessionInput),
       responses: success(visit),
     }),
     async (c) =>
