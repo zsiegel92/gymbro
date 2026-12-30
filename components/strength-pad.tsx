@@ -229,7 +229,7 @@ export function StrengthPad({
     (width, n) => Math.max(width, String(n).length),
     3,
   );
-  const slot = digits * 9 + 12;
+  const slot = digits * 9 + 18;
 
   function extraValues(direction: Direction) {
     const limit = active === direction ? count : Math.max(0, count - 1);
@@ -367,7 +367,7 @@ export function StrengthPad({
     <div
       ref={frameRef}
       className="pad-frame relative grid min-w-0 justify-items-center"
-      style={{ paddingBlock: count * 24 }}
+      style={{ paddingBlock: count * 30 }}
     >
       <div className="@container w-full max-w-80 min-w-0">
         <fieldset

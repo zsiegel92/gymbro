@@ -311,6 +311,9 @@ nav {
   flex: 1 1 320px;
 }
 fieldset.pad {
+  --ticks-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='10'%3E%3Cpath d='M0 5h8M2 0.5 5 5 2 9.5' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+  --ticks-y: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8'%3E%3Cpath d='M5 0v8M0.5 2 5 5 9.5 2' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+  --preview-gap: 12px;
   --edge-shift: clamp(0px, 140px - 50cqw, 14px);
   position: relative;
   display: grid;
@@ -385,17 +388,17 @@ fieldset.pad {
   --tick-travel: calc(var(--step-progress, 0) * 16px);
 }
 .pad-surface[data-axis="weight"]::before {
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='10'%3E%3Cpath d='M0 5h8M2 0.5 5 5 2 9.5' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
-    calc(50% + var(--tick-travel)) center repeat-x;
+  mask: var(--ticks-x) calc(50% + var(--tick-travel)) center repeat-x;
 }
 .pad-surface[data-axis="reps"]::after {
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8'%3E%3Cpath d='M5 0v8M0.5 2 5 5 9.5 2' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
-    center calc(50% + var(--tick-travel)) repeat-y;
+  mask: var(--ticks-y) center calc(50% + var(--tick-travel)) repeat-y;
 }
-.pad[data-active="left"] .pad-surface::before {
+.pad[data-active="left"] .pad-surface::before,
+:where(.pad[data-active="left"]) .pad-beyond::before {
   transform: scaleX(-1);
 }
-.pad[data-active="up"] .pad-surface::after {
+.pad[data-active="up"] .pad-surface::after,
+:where(.pad[data-active="up"]) .pad-beyond::before {
   transform: scaleY(-1);
 }
 .pad-up {
@@ -540,7 +543,7 @@ fieldset.pad {
   display: flex;
   align-items: center;
   width: max-content;
-  gap: 6px;
+  gap: var(--preview-gap);
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
@@ -550,11 +553,11 @@ fieldset.pad {
   translate: -50% 0;
 }
 .pad-up .pad-preview {
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--preview-gap));
   flex-direction: column-reverse;
 }
 .pad-down .pad-preview {
-  top: calc(100% + 6px);
+  top: calc(100% + var(--preview-gap));
   flex-direction: column;
 }
 .pad-left .pad-preview,
@@ -563,13 +566,14 @@ fieldset.pad {
   translate: 0 -50%;
 }
 .pad-left .pad-preview {
-  right: calc(100% + 6px);
+  right: calc(100% + var(--preview-gap));
   flex-direction: row-reverse;
 }
 .pad-right .pad-preview {
-  left: calc(100% + 6px);
+  left: calc(100% + var(--preview-gap));
 }
 .pad-beyond {
+  position: relative;
   flex: none;
   background: var(--surface);
   border-radius: 6px;
@@ -585,6 +589,47 @@ fieldset.pad {
 }
 .pad-edge[data-emphasis="toward"] .pad-beyond {
   color: var(--primary);
+}
+
+/* Each preview owns the gap back to its predecessor, including the
+   first gap next to the button. Two small ticks travel per step. */
+.pad-edge:where(:not([data-emphasis="neutral"])) .pad-beyond::before {
+  content: "";
+  position: absolute;
+  background: var(--muted-foreground);
+  opacity: 0.5;
+  --tick-travel: calc(var(--step-progress, 0) * var(--preview-gap));
+}
+:is(.pad-left, .pad-right) .pad-beyond::before {
+  top: 50%;
+  translate: 0 -50%;
+  width: var(--preview-gap);
+  height: 7px;
+  mask: var(--ticks-x) calc(50% + var(--tick-travel)) center / 6px 7px repeat-x;
+}
+:is(.pad-up, .pad-down) .pad-beyond::before {
+  left: 50%;
+  translate: -50% 0;
+  width: 7px;
+  height: var(--preview-gap);
+  mask: var(--ticks-y) center calc(50% + var(--tick-travel)) / 7px 6px repeat-y;
+}
+.pad-up .pad-beyond::before {
+  top: 100%;
+}
+.pad-down .pad-beyond::before {
+  bottom: 100%;
+}
+.pad-left .pad-beyond::before {
+  left: 100%;
+}
+.pad-right .pad-beyond::before {
+  right: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad-edge:where(:not([data-emphasis="neutral"])) .pad-beyond::before {
+    --tick-travel: 0px;
+  }
 }
 .icon-heading,
 .access-heading {
