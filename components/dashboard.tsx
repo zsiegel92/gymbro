@@ -1,4 +1,5 @@
 "use client";
+import { Edit3 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
@@ -11,6 +12,7 @@ import { Collection, equipmentCard, movement } from "./collection";
 
 import { SetEditor } from "./set-editor";
 import { Button } from "./ui/button";
+import { WorkoutPlanEditor } from "./workout-plan-editor";
 export function Dashboard({
   data,
   sessionId,
@@ -41,7 +43,9 @@ export function Dashboard({
     parseAsString.withDefault(""),
   );
   const [placement, place] = useState("");
+  const [editing, setEditing] = useState(false);
   const attempt = useRef<{ key: string; id: string } | null>(null);
+  const joystick = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
   const pending = saving || refreshing;
   const next = queue.find(
@@ -49,7 +53,9 @@ export function Dashboard({
       !q.readyAt &&
       q.completed < (q.planned?.targetSets ?? q.exercise.setsPerSession ?? 3),
   );
-  const item = setup.exercises.find((e) => e.id === selected) ?? next?.exercise;
+  const selectedExercise = setup.exercises.find((e) => e.id === selected);
+  const item = selectedExercise ?? next?.exercise;
+  const itemKey = item?.id ?? "";
   const type = setup.machineTypes.find((t) => t.id === item?.machineTypeId);
   const machines = setup.machines.filter((m) => m.machineTypeId === type?.id);
   const machine = machines.find((m) => m.id === placement) ?? machines[0];
@@ -59,15 +65,22 @@ export function Dashboard({
   const planned = current?.planned;
   const targetSets = planned?.targetSets ?? item?.setsPerSession ?? 3;
   const baseline =
-    current?.baseline ??
-    (type &&
-      suggestedSet(type.settings, sets[0]?.performance, item?.numberPerSet));
+    type &&
+    suggestedSet(type.settings, sets[0]?.performance, item?.numberPerSet);
+  useEffect(() => {
+    if (selected && selectedExercise) {
+      joystick.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [selected, selectedExercise]);
   const queued = new Map(queue.map((q) => [q.exercise.id, q]));
   const cards = [
     ...queue.map((q) => q.exercise),
     ...setup.exercises.filter((e) => !queued.has(e.id)),
   ].map((e) => {
     const q = queued.get(e.id);
+    const exerciseSets = history.filter(
+      (row) => row.exerciseId === e.id && row.sessionId === sessionId,
+    );
     const goal = q?.planned?.targetSets ?? e.setsPerSession ?? 3;
     const card = movement(setup, e);
     const status = !q
@@ -92,8 +105,17 @@ export function Dashboard({
               : "Ready";
     return {
       ...card,
-      status,
-      muted: !!q?.readyAt || !q || q.completed >= goal,
+      status: `${q?.completed ?? 0}/${goal} sets · ${
+        exerciseSets
+          .slice(0, 3)
+          .map((row) =>
+            row.performance.kind === "strength"
+              ? `${row.performance.weight}×${row.performance.reps}`
+              : `${row.performance.seconds}s`,
+          )
+          .join(" · ") || status
+      }`,
+      muted: !!q?.readyAt || !q,
     };
   });
   async function log(performance: Performance) {
@@ -121,9 +143,8 @@ export function Dashboard({
       remember(row);
       attempt.current = null;
       announce(
-        `${item.name} · ${completed + 1} ${completed ? "sets" : "set"} saved`,
+        `${item.name} · ${completed + 1} set${completed ? "s" : ""} saved`,
       );
-      if (completed + 1 >= targetSets) void choose(null);
       transition(() => router.refresh());
     } catch (cause) {
       fail(cause instanceof Error ? cause.message : "Could not record set");
@@ -134,7 +155,7 @@ export function Dashboard({
   }
   return (
     <div className="workout-grid">
-      <section className="panel workout">
+      <section className="panel workout" key={sessionId}>
         <div className="flex items-center justify-between gap-2">
           <strong>{selected ? "Your pick" : "Up next"}</strong>
           {selected && (
@@ -146,14 +167,35 @@ export function Dashboard({
               Follow queue
             </Button>
           )}
+          {selected && queue.some((q) => q.exercise.id === selected) && (
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() => {
+                const index = queue.findIndex(
+                  (q) => q.exercise.id === selected,
+                );
+                const nextItem =
+                  queue.slice(index + 1).find((q) => !q.readyAt) ??
+                  queue.find((q) => q.exercise.id !== selected && !q.readyAt);
+                void choose(nextItem?.exercise.id ?? "");
+              }}
+            >
+              Next exercise
+            </Button>
+          )}
         </div>
         {item && type && baseline ? (
           <>
-            <Collection
-              title={item.name}
-              items={[movement(setup, item)]}
-              hero
-            />
+            <div className="flex items-center justify-between gap-2">
+              <h2>{item.name}</h2>
+              <Link
+                className="text-button text-sm"
+                href={`/exercises/${item.id}`}
+              >
+                Exercise details ↗
+              </Link>
+            </div>
             {machines.length > 1 && (
               <details>
                 <summary>{machine?.name} · Change machine</summary>
@@ -187,12 +229,19 @@ export function Dashboard({
                 )}{" "}
               / {targetSets} sets this workout
             </strong>
+            {completed >= targetSets && (
+              <p role="status">
+                Set target reached. You can keep logging sets or choose the next
+                exercise.
+              </p>
+            )}
             {planned?.targetWeight != null && (
               <p>Target weight · {planned.targetWeight}</p>
             )}
             {planned?.notes && <p>{planned.notes}</p>}
             <SetEditor
-              key={`${item.id}:${completed}:${planned?.targetWeight ?? ""}`}
+              key={itemKey}
+              ref={joystick}
               settings={type.settings}
               baseline={baseline}
               sets={sets}
@@ -243,9 +292,36 @@ export function Dashboard({
         </Button>
       </section>
       <aside className="panel min-w-0">
-        <Link className="text-button" href="/muscle-groups">
-          Muscle priorities →
-        </Link>
+        <div className="flex justify-end">
+          <Button
+            variant={editing ? "default" : "outline"}
+            size="touch"
+            onClick={() => setEditing(!editing)}
+          >
+            <Edit3 aria-hidden="true" />
+            {editing ? "Done editing" : "Edit workout"}
+          </Button>
+        </div>
+        {editing && (
+          <div className="mt-3 grid gap-3">
+            <WorkoutPlanEditor
+              sessionId={sessionId}
+              plan={queue.flatMap((q) => (q.planned ? [q.planned] : []))}
+              exercises={setup.exercises}
+              available={setup.exercises.filter((exercise) =>
+                setup.machines.some(
+                  (machine) => machine.machineTypeId === exercise.machineTypeId,
+                ),
+              )}
+            />
+            <Link className="text-button" href="/muscle-groups">
+              Muscle priorities →
+            </Link>
+            <Link className="text-button" href={equipmentPath}>
+              Manage gym equipment →
+            </Link>
+          </div>
+        )}
         <div className="my-3 flex flex-wrap gap-2">
           {setup.priorities
             .filter((p) => p.priority > 0)
@@ -260,23 +336,33 @@ export function Dashboard({
               </span>
             ))}
         </div>
-        <Collection
-          title={hasPlan ? "Workout plan" : "Rotation"}
-          items={cards}
-          action={(card, close) => (
-            <Button
-              disabled={pending}
-              size="touch"
-              variant={item?.id === card.id ? "default" : "outline"}
-              onClick={() => {
-                void choose(card.id);
-                close();
-              }}
-            >
-              {item?.id === card.id ? "Current" : "Choose"}
-            </Button>
-          )}
-        />
+        <details className="mt-4">
+          <summary className="cursor-pointer font-semibold">
+            Exercise gallery · {cards.length}
+          </summary>
+          <Collection
+            title={hasPlan ? "Workout plan" : "Rotation"}
+            items={
+              hasPlan ? cards.filter((card) => queued.has(card.id)) : cards
+            }
+            action={(card, close) => (
+              <Button
+                disabled={pending}
+                size="touch"
+                variant={item?.id === card.id ? "default" : "outline"}
+                onClick={() => {
+                  void choose(card.id);
+                  close();
+                }}
+              >
+                {item?.id === card.id ? "Current" : "Choose"}
+              </Button>
+            )}
+            onSelect={(card) => {
+              void choose(card.id);
+            }}
+          />
+        </details>
       </aside>
     </div>
   );
