@@ -91,13 +91,9 @@ p {
   line-height: 1;
 }
 .brand-mark {
-  display: grid;
-  place-items: center;
+  flex: none;
   height: 36px;
   width: 36px;
-  border-radius: 10px;
-  background: var(--lime);
-  color: #17200c;
 }
 .accent,
 .eyebrow,
@@ -192,20 +188,19 @@ nav {
   position: absolute;
   right: 7%;
   top: 50%;
-  transform: translateY(-50%) rotate(-19deg);
+  transform: translateY(-50%);
   display: grid;
   place-items: center;
   width: 36%;
   aspect-ratio: 1;
   border: 1px solid #b3dd7540;
   border-radius: 50%;
-  color: #c7e89966;
   box-shadow:
     0 0 0 28px #b3dd7510,
     0 0 0 56px #b3dd7509;
 }
-.hero-art svg {
-  width: 59%;
+.hero-art img {
+  width: 76%;
   height: auto;
 }
 .features,

@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, Dumbbell } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { z } from "zod";
@@ -64,9 +65,14 @@ export function Navbar({
     <header className="site-header">
       <div className="nav-inner">
         <Link href="/" className="brand">
-          <span className="brand-mark">
-            <Dumbbell size={22} />
-          </span>
+          <Image
+            className="brand-mark"
+            src="/brand/navbar.svg"
+            alt=""
+            width={36}
+            height={36}
+            unoptimized
+          />
           <span>
             gym<span className="accent">bro</span>
           </span>

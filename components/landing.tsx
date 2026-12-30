@@ -30,7 +30,13 @@ export function Landing({ muscles }: { muscles: MuscleGroup[] }) {
           </a>
         </div>
         <div className="hero-art" aria-hidden="true">
-          <Dumbbell strokeWidth={1.1} size={220} />
+          <Image
+            src="/brand/hero.svg"
+            alt=""
+            width={256}
+            height={256}
+            unoptimized
+          />
         </div>
       </section>
       <section className="features" aria-label="Training features">
