@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "Gym Bro": {
+      "type": "streamable-http",
+      "url": "http://localhost:3000/api/mcp",
+      "oauth": { "scopes": "mcp:tools offline_access" }
+    }
+  }
+}

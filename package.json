@@ -17,10 +17,12 @@
     "db:push": "drizzle-kit push --strict",
     "db:seed": "tsx --env-file=.env scripts/seed.ts",
     "verify-user": "tsx --env-file=.env scripts/verify-user.ts",
-    "mcp-docs": "mcp-inspector"
+    "mcp-docs": "sh scripts/mcp-docs.sh"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@better-auth/mcp": "1.7.32",
+    "@better-auth/oauth-provider": "1.7.32",
     "@hono/swagger-ui": "^0.6.6",
     "@hono/zod-openapi": "^1.7.2",
     "@modelcontextprotocol/sdk": "^1.32.3",

@@ -632,3 +632,13 @@ fieldset.pad {
   padding: 0;
   border: 0;
 }
+
+.oauth-page {
+  max-width: 520px;
+  padding-block: 3rem;
+}
+.oauth-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}

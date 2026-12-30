@@ -6,6 +6,14 @@ import { db } from "../db/db";
 import {
   account,
   apiTokens,
+  jwks,
+  oauthAccessToken,
+  oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
+  oauthConsent,
+  oauthRefreshToken,
+  oauthResource,
   rateLimit,
   session,
   user,
@@ -14,7 +22,21 @@ import {
 
 export const authAdapter = drizzleAdapter(db, {
   provider: "pg",
-  schema: { user, session, account, verification, rateLimit },
+  schema: {
+    user,
+    session,
+    account,
+    verification,
+    rateLimit,
+    jwks,
+    oauthClient,
+    oauthResource,
+    oauthClientResource,
+    oauthRefreshToken,
+    oauthAccessToken,
+    oauthConsent,
+    oauthClientAssertion,
+  },
   transaction: true,
 });
 

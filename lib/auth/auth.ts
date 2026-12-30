@@ -1,5 +1,7 @@
+import { mcp } from "@better-auth/mcp";
+import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { betterAuth } from "better-auth";
-import { emailOTP } from "better-auth/plugins";
+import { emailOTP, jwt } from "better-auth/plugins";
 import { Resend } from "resend";
 import { z } from "zod";
 import { authAdapter } from "./queries";
@@ -11,10 +13,17 @@ const url =
     : "http://localhost:3000");
 export const origin = new URL(url).origin;
 
+export const mcpResource = new URL("/api/mcp", origin).href;
+export const mcpScope = "mcp:tools";
+
+const secret = z.string().min(32).parse(process.env["BETTER_AUTH_SECRET"]);
+export const validOAuthQuery = (query: string) =>
+  verifyOAuthQueryParams(query, secret);
+
 export const auth = betterAuth({
   appName: "Gym Bro",
   baseURL: origin,
-  secret: z.string().min(32).parse(process.env["BETTER_AUTH_SECRET"]),
+  secret,
   database: authAdapter,
   session: { expiresIn: 60 * 86400, disableSessionRefresh: true },
   rateLimit: { enabled: true, storage: "database", window: 60, max: 30 },
@@ -25,6 +34,18 @@ export const auth = betterAuth({
     "/email-otp/reset-password",
   ],
   plugins: [
+    jwt({ jwt: { issuer: origin }, disableSettingJwtHeader: true }),
+    mcp({
+      resource: mcpResource,
+      loginPage: "/mcp/sign-in",
+      consentPage: "/mcp/consent",
+      scopes: [mcpScope, "offline_access"],
+      grantTypes: ["authorization_code", "refresh_token"],
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      clientRegistrationDefaultApplicationType: "infer",
+      clientRegistrationDefaultScopes: [mcpScope, "offline_access"],
+    }),
     emailOTP({
       otpLength: 8,
       expiresIn: 300,
