@@ -1,7 +1,8 @@
 "use client";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { start } from "@/lib/actions";
 import type { Setup } from "@/lib/gym/schemas";
 import type {
@@ -10,7 +11,7 @@ import type {
   WorkoutSet,
 } from "@/lib/workouts/schemas";
 import { Collection, equipmentCard, movement } from "./collection";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 
 function groupSets(
   sets: WorkoutSet[],
@@ -58,10 +59,13 @@ export function Sessions({
 }) {
   const [point, showPoint] = useState<WorkoutSet | null>(null);
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [starting, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [byMachine, toggle] = useState(false);
   const visits = groupSets(history, (s) => s.sessionId);
+  const gyms = startGym
+    ? data.gyms.filter((gym) => gym.id === startGym)
+    : data.gyms;
   const active = sessions.filter(
     (s) => !s.finished && (!startGym || s.gymId === startGym),
   );
@@ -108,6 +112,56 @@ export function Sessions({
   const days = new Map(sessions.map((s) => [s.id, s.day]));
   return (
     <div className="grid gap-5">
+      {home && (
+        <section className="panel grid gap-3">
+          <h2>Start a new workout</h2>
+          {gyms.length === 0 ? (
+            <div>
+              <Link className={buttonVariants({ size: "touch" })} href="/gyms">
+                <Plus aria-hidden="true" /> Add a gym to start a workout
+              </Link>
+            </div>
+          ) : (
+            <ul className="divide-y">
+              {gyms.map((gym) => (
+                <li
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  key={gym.id}
+                >
+                  <Link className="font-semibold" href={`/gym/${gym.id}`}>
+                    {gym.name}
+                  </Link>
+                  <Button
+                    type="button"
+                    size="touch"
+                    aria-label={`New workout at ${gym.name}`}
+                    disabled={starting}
+                    onClick={() => {
+                      setError("");
+                      startTransition(async () => {
+                        try {
+                          const visit = await start({
+                            day: localDay(),
+                            gymId: gym.id,
+                          });
+                          startTransition(() =>
+                            router.push(`/workout/${visit.id}`),
+                          );
+                        } catch {
+                          setError("Could not start workout. Try again.");
+                        }
+                      });
+                    }}
+                  >
+                    <Plus aria-hidden="true" /> New workout
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </section>
+      )}
       {home && active.length > 0 && (
         <section className="panel grid gap-3">
           <h2>In progress</h2>
@@ -137,51 +191,6 @@ export function Sessions({
               </Link>
             );
           })}
-        </section>
-      )}
-      {home && (
-        <section className="panel">
-          <h2>Start a new workout</h2>
-          {data.gyms.length === 0 && (
-            <Link className="text-button" href="/gyms">
-              Add a gym
-            </Link>
-          )}
-          {data.gyms
-            .filter((g) => !startGym || g.id === startGym)
-            .map((g) => {
-              return (
-                <div
-                  className="flex flex-wrap items-center gap-3 py-3"
-                  key={g.id}
-                >
-                  <Link className="mr-auto font-semibold" href={`/gym/${g.id}`}>
-                    {g.name}
-                  </Link>
-                  <Button
-                    size="touch"
-                    variant={active.length ? "outline" : "default"}
-                    disabled={busy}
-                    onClick={async () => {
-                      setBusy(true);
-                      try {
-                        const visit = await start({
-                          day: localDay(),
-                          gymId: g.id,
-                        });
-                        router.push(`/workout/${visit.id}`);
-                      } catch {
-                        setBusy(false);
-                        setError("Could not start workout. Try again.");
-                      }
-                    }}
-                  >
-                    Start here
-                  </Button>
-                </div>
-              );
-            })}
-          {error && <p role="alert">{error}</p>}
         </section>
       )}
       <section className="panel">
