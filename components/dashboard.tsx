@@ -14,6 +14,7 @@ import { type DashboardData, dashboard } from "@/lib/api/client-schemas";
 import { type Performance, set, suggestedSet } from "@/lib/workouts/schemas";
 import { GymSetup } from "./gym-setup";
 import { SetEditor } from "./set-editor";
+import { buttonVariants } from "./ui/button";
 
 const load = () => read(api.frontend.dashboard.$get(), dashboard);
 function localDay() {
@@ -105,7 +106,10 @@ export function Dashboard() {
           </span>
           <h1>Your workout</h1>
         </div>
-        <a className="secondary" href="#setup">
+        <a
+          className={buttonVariants({ variant: "outline", size: "touch" })}
+          href="#setup"
+        >
           <Settings2 size={16} /> Gym setup
         </a>
       </div>
@@ -157,7 +161,7 @@ export function Dashboard() {
               )}
               <p role="status">{notice}</p>
               {data.setup.exercises.length > 0 && (
-                <label className="manual">
+                <label className="mt-3">
                   Choose an exercise
                   <select
                     value={selected}
@@ -174,7 +178,7 @@ export function Dashboard() {
                 </label>
               )}
             </section>
-            <aside className="side-stack">
+            <aside className="grid gap-3.5">
               <section className="panel">
                 <h2 className="icon-heading">
                   <ListOrdered size={19} /> Queue

@@ -97,7 +97,7 @@ export function EmailSignIn({
           {error}
         </p>
       )}
-      <Button className="primary" disabled={busy} type="submit">
+      <Button size="touch" disabled={busy} type="submit">
         {busy ? "Please wait…" : sent ? "Sign in" : "Send code"}
       </Button>
       {sent && (

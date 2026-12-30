@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authPost } from "./email-sign-in";
+import { Button } from "./ui/button";
 
 export function McpConsent({ query }: { query: string }) {
   const [busy, setBusy] = useState(false);
@@ -28,10 +29,10 @@ export function McpConsent({ query }: { query: string }) {
     }
   }
   return (
-    <div className="oauth-form">
+    <div className="mt-3 grid gap-3">
       <div className="access-actions">
-        <button
-          className="primary"
+        <Button
+          size="touch"
           type="button"
           disabled={busy}
           onClick={() => {
@@ -39,9 +40,10 @@ export function McpConsent({ query }: { query: string }) {
           }}
         >
           Allow access
-        </button>
-        <button
-          className="secondary"
+        </Button>
+        <Button
+          size="touch"
+          variant="outline"
           type="button"
           disabled={busy}
           onClick={() => {
@@ -49,7 +51,7 @@ export function McpConsent({ query }: { query: string }) {
           }}
         >
           Deny
-        </button>
+        </Button>
       </div>
       {error && (
         <p className="error" role="alert">

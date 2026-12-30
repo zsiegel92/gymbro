@@ -1,0 +1,48 @@
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-ring: var(--primary);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--border);
+  --color-surface: var(--surface);
+  --font-sans: var(--app-font);
+  --radius-lg: var(--control-radius);
+}
+
+:root {
+  --background: #faf6f4;
+  --surface: #fffdfc;
+  --foreground: #372d2a;
+  --muted-foreground: #685953;
+  --border: #e6dbd6;
+  --muted: #f3eae6;
+  --primary: #794e43;
+  --wash: #f4e6e0;
+  --destructive: #a03535;
+  color-scheme: light;
+  --app-font: system-ui, sans-serif;
+  --control-radius: 0.75rem;
+  --primary-foreground: #fff;
+  --hero-background:
+    radial-gradient(ellipse at 85% 43%, var(--wash), transparent 67%),
+    var(--surface);
+  --workout-background:
+    radial-gradient(ellipse at top right, var(--wash), transparent 70%),
+    var(--surface);
+  --panel-shadow: 0 12px 55px
+    color-mix(in srgb, var(--foreground) 14%, transparent);
+  --art-line: color-mix(in srgb, var(--primary) 20%, transparent);
+  --art-shadow:
+    0 0 0 28px color-mix(in srgb, var(--primary) 7%, transparent),
+    0 0 0 56px color-mix(in srgb, var(--primary) 4%, transparent);
+  --hover-surface: color-mix(in srgb, var(--primary) 12%, var(--surface));
+}

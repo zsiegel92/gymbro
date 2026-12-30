@@ -25,6 +25,7 @@ import {
   priority,
   type Setup,
 } from "@/lib/gym/schemas";
+import { Button } from "./ui/button";
 
 const ok = z.object({ ok: z.literal(true) });
 const rest = api.v1.gym;
@@ -212,9 +213,14 @@ export function GymSetup({
                 placeholder="Home gym"
               />
             </label>
-            <button type="submit" className="secondary" disabled={busy}>
+            <Button
+              type="submit"
+              size="touch"
+              variant="outline"
+              disabled={busy}
+            >
               Add gym
-            </button>
+            </Button>
           </form>
           <h3>Machines</h3>
           <ul>
@@ -267,13 +273,14 @@ export function GymSetup({
                 ))}
               </select>
             </label>
-            <button
+            <Button
               type="submit"
-              className="secondary"
+              size="touch"
+              variant="outline"
               disabled={busy || !data.gyms.length || !data.machineTypes.length}
             >
               Add machine
-            </button>
+            </Button>
           </form>
         </section>
         <section>
@@ -382,9 +389,14 @@ export function GymSetup({
                 <input name="weights" required placeholder="5, 10, 20" />
               </label>
             )}
-            <button type="submit" className="secondary" disabled={busy}>
+            <Button
+              type="submit"
+              size="touch"
+              variant="outline"
+              disabled={busy}
+            >
               Add equipment
-            </button>
+            </Button>
           </form>
         </section>
         <section>
@@ -462,13 +474,14 @@ export function GymSetup({
               <input type="checkbox" name="rotation" defaultChecked /> In
               rotation
             </label>
-            <button
+            <Button
               type="submit"
-              className="secondary"
+              size="touch"
+              variant="outline"
               disabled={busy || !data.machineTypes.length}
             >
               Add exercise
-            </button>
+            </Button>
           </form>
         </section>
         <section>
@@ -505,8 +518,8 @@ export function GymSetup({
           </div>
         </section>
       </div>
-      <section className="access-section">
-        <h3>
+      <section className="mt-[18px]">
+        <h3 className="access-heading">
           <KeyRound size={17} /> API and MCP access
         </h3>
         <p>
@@ -514,8 +527,9 @@ export function GymSetup({
           replaces the previous one.
         </p>
         <div className="access-actions">
-          <button
-            className="secondary"
+          <Button
+            size="touch"
+            variant="outline"
             disabled={busy}
             type="button"
             onClick={() => {
@@ -529,7 +543,7 @@ export function GymSetup({
             }}
           >
             Create token
-          </button>
+          </Button>
           <button
             className="text-button"
             disabled={busy}

@@ -15,6 +15,7 @@ import {
   performance,
   type StrengthPerformance,
 } from "@/lib/workouts/schemas";
+import { Button } from "./ui/button";
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -202,9 +203,9 @@ export function SetEditor({
             </label>
           )}
         </div>
-        <button className="primary" type="submit" disabled={pending}>
+        <Button size="touch" type="submit" disabled={pending}>
           Done
-        </button>
+        </Button>
       </form>
     );
   const original = baseline.kind === "strength" ? baseline : value;
@@ -251,14 +252,14 @@ export function SetEditor({
           />
         )}
       </div>
-      <button
-        className="primary"
+      <Button
+        size="touch"
         type="button"
         onClick={() => onDone(value)}
         disabled={pending}
       >
         Done
-      </button>
+      </Button>
     </div>
   );
 }
