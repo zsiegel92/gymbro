@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Minus, Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, read } from "@/lib/api/client";
@@ -26,24 +26,10 @@ export function WorkoutPlanEditor({
   available: Exercise[];
 }) {
   const router = useRouter();
-  const [draft, setDraft] = useState<PlannedExercise[] | null>(null);
+  const [draft, setDraft] = useState(plan);
   const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (!draft) {
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        size="touch"
-        onClick={() => setDraft(plan)}
-      >
-        <Pencil aria-hidden="true" />{" "}
-        {plan.length ? "Edit workout plan" : "Plan exercises"}
-      </Button>
-    );
-  }
-
   const remaining = available.filter(
     (exercise) => !draft.some((item) => item.exerciseId === exercise.id),
   );
@@ -51,15 +37,13 @@ export function WorkoutPlanEditor({
     exerciseId: string,
     changes: Omit<PlannedExercise, "exerciseId">,
   ) {
-    setDraft(
-      (items) =>
-        items?.map((item) =>
-          item.exerciseId === exerciseId ? { ...item, ...changes } : item,
-        ) ?? null,
+    setDraft((items) =>
+      items.map((item) =>
+        item.exerciseId === exerciseId ? { ...item, ...changes } : item,
+      ),
     );
   }
   function move(from: number, to: number) {
-    if (!draft) return;
     const next = [...draft];
     const [item] = next.splice(from, 1);
     if (!item) return;
@@ -75,14 +59,14 @@ export function WorkoutPlanEditor({
       }),
       plannedVisit,
     );
-    setDraft(null);
+    setDraft(exercises);
     setChoice("");
     router.refresh();
   }
   const clearing = draft.length === 0 && plan.length > 0;
   return (
     <section className="panel w-full">
-      <h2>Workout plan</h2>
+      <h2>Edit plan</h2>
       <form
         className="mt-3 grid gap-3"
         onSubmit={async (event) => {
@@ -267,7 +251,7 @@ export function WorkoutPlanEditor({
             variant="outline"
             disabled={busy}
             onClick={() => {
-              setDraft(null);
+              setDraft(plan);
               setChoice("");
               setError("");
             }}

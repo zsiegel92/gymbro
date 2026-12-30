@@ -37,7 +37,7 @@ export const SetEditor = forwardRef<HTMLDivElement, SetEditorProps>(
             if (next.success) onDone(next.data);
           }}
         >
-          <div className="metrics">
+          <div className="metrics" ref={ref}>
             <label>
               Time (seconds)
               <input
@@ -76,7 +76,7 @@ export const SetEditor = forwardRef<HTMLDivElement, SetEditorProps>(
     const bodyweight = available.length === 1 && available[0] === 0;
     return (
       <div className="set-editor">
-        <div className="metrics" aria-live="polite" ref={ref}>
+        <div className="metrics" aria-live="polite">
           <div>
             <strong className={bodyweight ? "bodyweight-value" : undefined}>
               {bodyweight ? "Bodyweight" : value.weight}
@@ -102,7 +102,7 @@ export const SetEditor = forwardRef<HTMLDivElement, SetEditorProps>(
             aria-label="Qualifying sets over the last 30 days"
           />
         </div>
-        <div className="pads">
+        <div className="pads" ref={ref}>
           <StrengthPad
             value={value}
             baseline={original}

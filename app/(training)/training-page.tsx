@@ -6,7 +6,7 @@ import { GymInventory } from "@/components/gym-inventory";
 import { GymSetup } from "@/components/gym-setup";
 import { ManageWorkout } from "@/components/manage-workout";
 import { Sessions } from "@/components/sessions";
-import { WorkoutPlanEditor } from "@/components/workout-plan-editor";
+import { EditDisclosure } from "@/components/ui/edit-disclosure";
 import { trainingPerson } from "@/lib/auth/page-access";
 import { getSetup } from "@/lib/gym/queries";
 import { getHistory, getWorkoutPlan, visits } from "@/lib/workouts/queries";
@@ -101,24 +101,18 @@ export async function TrainingPage({
           ))}
         </nav>
       )}
-      {session && (
-        <ManageWorkout
-          session={session}
-          sets={history.filter((row) => row.sessionId === session.id)}
-          exercises={setup.exercises}
-        >
-          {!session.finished && (
-            <WorkoutPlanEditor
-              sessionId={session.id}
-              plan={plan}
-              exercises={setup.exercises}
-              available={scoped.exercises}
-            />
-          )}
-        </ManageWorkout>
+      {session?.finished && (
+        <EditDisclosure key={session.id} label="Edit workout">
+          <ManageWorkout
+            session={session}
+            exercises={setup.exercises}
+            sets={history.filter((row) => row.sessionId === session.id)}
+          />
+        </EditDisclosure>
       )}
       {session && !session.finished && gym ? (
         <Dashboard
+          key={session.id}
           data={{
             setup: scoped,
             queue: buildQueue(
@@ -131,8 +125,11 @@ export async function TrainingPage({
             history,
           }}
           sessionId={session.id}
-          hasPlan={plan.length > 0}
+          exercises={setup.exercises}
           equipmentPath={`/gym/${gym.id}`}
+          plan={plan}
+          session={session}
+          workoutSets={history.filter((row) => row.sessionId === session.id)}
         />
       ) : training ? (
         <Sessions

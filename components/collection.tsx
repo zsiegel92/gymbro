@@ -74,7 +74,6 @@ export function Collection({
   hero = false,
   record = false,
   catalog = false,
-  onSelect,
 }: {
   items: Card[];
   title: string;
@@ -83,7 +82,6 @@ export function Collection({
   hero?: boolean;
   record?: boolean;
   catalog?: boolean;
-  onSelect?: (item: Card) => void;
 }) {
   const [layout, setLayout] = useQueryState(
     "view",
@@ -205,15 +203,7 @@ export function Collection({
             <Images className="m-3 text-muted-foreground" />
           )}
         </div>
-        {onSelect ? (
-          <button
-            type="button"
-            onClick={() => onSelect(item)}
-            className="min-w-0 flex-1 rounded-lg p-2 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {label}
-          </button>
-        ) : item.href && !record ? (
+        {item.href && !record ? (
           <Link
             href={item.href}
             onClick={close}

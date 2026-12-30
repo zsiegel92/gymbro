@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { api, read } from "@/lib/api/client";
@@ -16,7 +16,6 @@ import {
 } from "@/lib/workouts/schemas";
 import { Button } from "./ui/button";
 import { ConfirmAction } from "./ui/confirm-action";
-import { EditDisclosure } from "./ui/edit-disclosure";
 
 const rest = api.v1.workouts;
 
@@ -53,9 +52,7 @@ function SetRow({ row, name }: { row: WorkoutSet; name: string }) {
               <X aria-hidden="true" /> Cancel edit
             </>
           ) : (
-            <>
-              <Pencil aria-hidden="true" /> Edit set
-            </>
+            <>Edit set</>
           )}
         </Button>
       </div>
@@ -217,7 +214,7 @@ export function ManageWorkout({
       className="mb-4 flex flex-wrap items-start gap-2"
     >
       {children}
-      <EditDisclosure label="Manage workout" className="open:w-full">
+      <div className="w-full">
         <div className="panel">
           <form
             key={session.day}
@@ -273,12 +270,10 @@ export function ManageWorkout({
           </div>
           {error && <p role="alert">{error}</p>}
         </div>
-      </EditDisclosure>
+      </div>
       {sets.length > 0 && (
-        <EditDisclosure
-          label={`Manage logged sets (${sets.length})`}
-          className="open:w-full"
-        >
+        <div className="w-full">
+          <h2>Logged sets</h2>
           <ul className="panel">
             {sets.map((row) => (
               <SetRow
@@ -291,7 +286,7 @@ export function ManageWorkout({
               />
             ))}
           </ul>
-        </EditDisclosure>
+        </div>
       )}
     </section>
   );
