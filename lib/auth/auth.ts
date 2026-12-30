@@ -45,6 +45,9 @@ export const auth = betterAuth({
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationDefaultApplicationType: "infer",
       clientRegistrationDefaultScopes: [mcpScope, "offline_access"],
+      clientRegistrationAllowedScopes: [mcpScope, "offline_access"],
+      clientRegistrationAllowedResources: [mcpResource],
+      clientRegistrationRequirePKCE: true,
     }),
     emailOTP({
       otpLength: 8,

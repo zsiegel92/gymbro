@@ -1,5 +1,5 @@
 diff --git a/bin.cjs b/bin.cjs
-index c28f3e4732f0d911237dc1eb1bc466cefaa1b976..07d05a0e0af0789c37585c6c164e1b37f2692342 100755
+index c28f3e4732f0d911237dc1eb1bc466cefaa1b976..8776b268d76d2b38af9d5fd20a1231deebc2e039 100755
 --- a/bin.cjs
 +++ b/bin.cjs
 @@ -17734,10 +17734,12 @@ WHERE
@@ -41,3 +41,11 @@ index c28f3e4732f0d911237dc1eb1bc466cefaa1b976..07d05a0e0af0789c37585c6c164e1b37
              );
              foreignKeysCount += tableForeignKeys.length;
              if (progressCallback) {
+@@ -18316,6 +18321,7 @@ WHERE
+       column11.column_default = column11.column_default.replace(/::(.*?)(?<![^\w"])(?=$)/, "");
+       const columnDefaultAsString = column11.column_default.toString();
+       if (isArray) {
++        if (columnDefaultAsString === "'{}'") return columnDefaultAsString;
+         return `'{${columnDefaultAsString.slice(2, -2).split(/\s*,\s*/g).map((value) => {
+           if (["integer", "smallint", "bigint", "double precision", "real"].includes(column11.data_type.slice(0, -2))) {
+             return value;

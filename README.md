@@ -30,7 +30,7 @@ The queue excludes exercises outside rotation and waits 48 hours after a set tha
 
 Suggestions start from the last set. Three distinct workout sessions in 30 days at or above both the suggested weight and reps unlock **Increment up**. Drag the center control or use the arrow buttons. Use the same weight unit consistently when defining equipment and recording sets. Cardio tracks seconds and meters.
 
-Drizzle Kit is patched to read composite constraints in column order on PostgreSQL 19.
+Drizzle Kit is patched to read composite constraints in column order and preserve empty-array defaults.
 
 Update `fixtures/muscle-groups.json` and `public/muscles/`, then run `make db-seed` to insert or update the shared reference catalog.
 

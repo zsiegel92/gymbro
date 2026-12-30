@@ -16,7 +16,7 @@ type Person = Awaited<ReturnType<typeof findPerson>>;
 
 export function isApproved(
   person: Person | null,
-): person is NonNullable<Person> {
+): person is NonNullable<Person> & { emailVerified: true; approved: true } {
   return Boolean(person?.emailVerified && person.approved);
 }
 

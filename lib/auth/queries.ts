@@ -89,3 +89,11 @@ export async function approveEmail(email: string) {
     .returning(fields);
   return person.optional().parse(row);
 }
+
+export async function oauthClientName(id: string) {
+  const [row] = await db
+    .select({ name: oauthClient.name })
+    .from(oauthClient)
+    .where(eq(oauthClient.clientId, id));
+  return z.object({ name: z.string().nullable() }).optional().parse(row)?.name;
+}
