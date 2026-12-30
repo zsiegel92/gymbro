@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -16,6 +16,24 @@ const trainingLinks = [
   ["/history", "History"],
   ["/settings", "Settings"],
 ];
+
+function TrainingMenuIcon() {
+  return (
+    <svg className="size-5" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M5 6h14M6 12h12M5 18h14"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.75"
+      />
+      <path
+        d="M5.5 14.5 3 12a1.6 1.6 0 0 1 2.5-2 1.6 1.6 0 0 1 2.5 2Zm13 0L16 12a1.6 1.6 0 0 1 2.5-2 1.6 1.6 0 0 1 2.5 2Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
 
 export function Navbar({
   email,
@@ -102,21 +120,15 @@ export function Navbar({
           {training && (
             <Button
               ref={menuButton}
-              className="nav-button shrink-0 lg:hidden"
+              className="nav-button w-11 lg:hidden"
+              size="icon"
               variant="outline"
               aria-label={menuOpen ? "Close navigation" : "Open navigation"}
               aria-controls="compact-navigation"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(!menuOpen)}
             >
-              <Image
-                src="/brand/navbar.svg"
-                alt=""
-                width={26}
-                height={26}
-                unoptimized
-              />
-              {menuOpen ? <X /> : <Menu className="max-[400px]:hidden" />}
+              {menuOpen ? <X className="size-5" /> : <TrainingMenuIcon />}
             </Button>
           )}
           <Button
