@@ -64,7 +64,7 @@ test("recovery applies across overlapping muscles and to exercises with no muscl
   );
 });
 
-test("starts from the last set and counts qualifying sessions within 30 days", () => {
+test("starts from the last set and counts qualifying sets within 30 days", () => {
   const sameWorkout = logged(3, { weight: 35 });
   const sets = [
     logged(2),
@@ -80,10 +80,10 @@ test("starts from the last set and counts qualifying sessions within 30 days", (
     weight: 20,
     reps: 8,
   });
-  assert.equal(suggestion(sets)?.progress, 2);
+  assert.equal(suggestion(sets)?.progress, 3);
   assert.equal(
     suggestion([...sets, logged(30, { weight: 35, reps: 9 })])?.progress,
-    3,
+    4,
   );
 });
 
@@ -103,4 +103,39 @@ test("validates weight grids and enumerates fractional options without drift", (
     settings.safeParse({ kind: "custom", weights: [10, 20, 10] }).success,
     false,
   );
+});
+
+test("a visit keeps its partially completed exercise and marks overlapping movements", () => {
+  const first = logged(0);
+  const active = buildQueue(setup, [first], now, first.sessionId);
+  assert.equal(active[0]?.exercise.id, row.id);
+  assert.equal(active[0]?.completed, 1);
+  assert.equal(active[0]?.readyAt, null);
+  assert.equal(
+    active.find((q) => q.exercise.id === pull.id)?.readyAt,
+    new Date(now + 2 * day).toISOString(),
+  );
+  const other = buildQueue(setup, [first], now, randomUUID()).find(
+    (q) => q.exercise.id === row.id,
+  );
+  assert.equal(other?.completed, 0);
+  assert.ok(other?.readyAt);
+});
+test("repeat hours and starting reps are exercise-specific", () => {
+  const custom = {
+    ...setup,
+    exercises: [{ ...row, minIntervalForRepeat: 12, numberPerSet: 9 }],
+  };
+  assert.deepEqual(buildQueue(custom, [], now)[0]?.baseline, {
+    kind: "strength",
+    weight: 10,
+    reps: 9,
+  });
+  assert.equal(buildQueue(custom, [logged(0.5)], now).length, 1);
+  assert.equal(buildQueue(custom, [logged(0.49)], now).length, 0);
+  assert.deepEqual(buildQueue(setup, [], now)[0]?.baseline, {
+    kind: "strength",
+    weight: 10,
+    reps: 7,
+  });
 });

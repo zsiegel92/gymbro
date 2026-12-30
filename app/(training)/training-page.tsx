@@ -2,15 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Dashboard } from "@/components/dashboard";
+import { GymInventory } from "@/components/gym-inventory";
 import { GymSetup } from "@/components/gym-setup";
+import { Sessions } from "@/components/sessions";
 import { trainingPerson } from "@/lib/auth/page-access";
 import { getSetup } from "@/lib/gym/queries";
-import { getHistory, getQueue } from "@/lib/workouts/queries";
+import { getHistory, visits } from "@/lib/workouts/queries";
+import { buildQueue } from "@/lib/workouts/queue";
 
 export const gymSections = z.enum(["workout", "equipment", "exercises"]);
 export const trainingSections = z.enum([
   ...gymSections.options,
   "history",
+  "workouts",
+  "muscle-groups",
   "settings",
   "gyms",
 ]);
@@ -18,8 +23,10 @@ type TrainingSection = z.infer<typeof trainingSections>;
 
 const titles = {
   workout: "Workout",
-  equipment: "Equipment",
+  equipment: "Machine types",
   exercises: "Exercises",
+  "muscle-groups": "Muscle groups",
+  workouts: "Workout history",
   history: "Workout history",
   settings: "Settings",
   gyms: "Gyms",
@@ -28,12 +35,25 @@ const titles = {
 export async function TrainingPage({
   section,
   gymId,
+  workoutId,
 }: {
   section: TrainingSection;
   gymId?: string;
+  workoutId?: string;
 }) {
   const person = await trainingPerson();
-  const setup = await getSetup(person.id);
+
+  const training =
+    section === "workout" || section === "workouts" || section === "history";
+  const [setup, sessions, history] = await Promise.all([
+    getSetup(person.id),
+    training ? visits(person.id) : [],
+    training ? getHistory(person.id, "all") : [],
+  ]);
+  const session = sessions.find((s) => s.id === workoutId);
+  if (workoutId && !session) notFound();
+  if (session?.gymId) gymId = session.gymId;
+
   const gym = setup.gyms.find((item) => item.id === gymId);
   if (gymId && !gym) notFound();
   const base = gym ? `/gyms/${gym.id}` : "";
@@ -55,126 +75,53 @@ export async function TrainingPage({
 
   return (
     <>
-      <header className="dashboard-heading">
-        <h1>{gym ? `${gym.name} · ${titles[section]}` : titles[section]}</h1>
-        {section === "workout" && (
-          <nav aria-label="Choose a gym" className="flex-wrap">
-            <Link
-              href="/workout"
-              className="aria-[current=page]:font-semibold aria-[current=page]:underline"
-              aria-current={!gym ? "page" : undefined}
-            >
-              All gyms
-            </Link>
-            {setup.gyms.map((item) => (
-              <Link
-                key={item.id}
-                href={`/gyms/${item.id}`}
-                className="aria-[current=page]:font-semibold aria-[current=page]:underline"
-                aria-current={gym?.id === item.id ? "page" : undefined}
-              >
-                {item.name}
-              </Link>
-            ))}
-          </nav>
-        )}
+      <header className="dashboard-heading" data-session={!!session}>
+        <h1>
+          {gym
+            ? `${gym.name} · ${section === "equipment" ? "Equipment" : titles[section]}`
+            : titles[section]}
+        </h1>
       </header>
-      {gym && (
-        <nav aria-label="Current gym" className="mb-5 flex-wrap">
-          {gymSections.options.map((item) => (
+      {gym && !session && (
+        <nav className="mb-4 flex flex-wrap gap-4">
+          {gymSections.options.map((s) => (
             <Link
-              key={item}
-              href={`${base}/${item}`}
-              className="aria-[current=page]:font-semibold aria-[current=page]:underline"
-              aria-current={section === item ? "page" : undefined}
+              key={s}
+              className="text-button"
+              href={s === "equipment" ? `/gym/${gym.id}` : `${base}/${s}`}
+              aria-current={s === section ? "page" : undefined}
             >
-              {titles[item]}
+              {s === "equipment" ? "Gym equipment" : titles[s]}
             </Link>
           ))}
         </nav>
       )}
-      {section === "workout" ? (
-        <Workout
-          userId={person.id}
-          setup={setup}
-          scoped={scoped}
-          equipmentPath={`${base}/equipment`}
+      {session && !session.finished && gym ? (
+        <Dashboard
+          data={{
+            setup: scoped,
+            queue: buildQueue(setup, history, Date.now(), session.id).filter(
+              (q) => typeIds.has(q.machineType.id),
+            ),
+            history,
+          }}
+          sessionId={session.id}
+          equipmentPath={`/gym/${gym.id}`}
         />
-      ) : section === "history" ? (
-        <History userId={person.id} setup={setup} />
+      ) : training ? (
+        <Sessions
+          data={setup}
+          sessions={sessions}
+          history={history}
+          startGym={gymId}
+          selected={workoutId}
+          home={section === "workout" && !session}
+        />
+      ) : gym && section === "equipment" ? (
+        <GymInventory gym={gym} data={setup} />
       ) : (
-        <GymSetup
-          data={scoped}
-          page={section}
-          gymId={gym?.id}
-          catalog={setup.machineTypes}
-        />
+        <GymSetup data={scoped} page={section} catalog={setup.machineTypes} />
       )}
     </>
-  );
-}
-
-async function Workout({
-  userId,
-  setup,
-  scoped,
-  equipmentPath,
-}: {
-  userId: string;
-  setup: Awaited<ReturnType<typeof getSetup>>;
-  scoped: Awaited<ReturnType<typeof getSetup>>;
-  equipmentPath: string;
-}) {
-  const [queue, history] = await Promise.all([
-    getQueue(userId, Promise.resolve(setup)),
-    getHistory(userId),
-  ]);
-  const visible = new Set(scoped.exercises.map((item) => item.id));
-  return (
-    <Dashboard
-      data={{
-        setup: scoped,
-        queue: queue.filter((item) => visible.has(item.exercise.id)),
-        history,
-      }}
-      equipmentPath={equipmentPath}
-    />
-  );
-}
-
-async function History({
-  userId,
-  setup,
-}: {
-  userId: string;
-  setup: Awaited<ReturnType<typeof getSetup>>;
-}) {
-  const history = await getHistory(userId);
-  const names = new Map(setup.exercises.map((item) => [item.id, item.name]));
-  return (
-    <section className="panel">
-      {history.length ? (
-        <ul className="history-list">
-          {history.map(({ id, exerciseId, performance, createdAt }) => (
-            <li key={id}>
-              <span>
-                {names.get(exerciseId) ?? "Exercise"}
-                <br />
-                <small>{createdAt.slice(0, 10)}</small>
-              </span>
-              <span>
-                {performance.kind === "strength"
-                  ? `${performance.weight} lb × ${performance.reps}`
-                  : performance.kind === "cardio"
-                    ? `${performance.seconds} s · ${performance.meters} m`
-                    : `${performance.seconds} s`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>No sets recorded yet.</p>
-      )}
-    </section>
   );
 }

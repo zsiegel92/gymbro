@@ -1,12 +1,22 @@
 import { z } from "zod";
 import type { Setup } from "../gym/schemas";
-import { queueItem, suggestedSet, type WorkoutSet } from "./schemas";
+import {
+  type Performance,
+  queueItem,
+  suggestedSet,
+  type WorkoutSet,
+} from "./schemas";
 
 const day = 86_400_000;
 export const progressWindow = 30 * day;
 const recovery = 2 * day;
 
-export function buildQueue(setup: Setup, history: WorkoutSet[], now: number) {
+export function buildQueue(
+  setup: Setup,
+  history: WorkoutSet[],
+  now: number,
+  sessionId?: string,
+) {
   const types = new Map(
     setup.machineTypes.map((machine) => [machine.id, machine]),
   );
@@ -42,27 +52,35 @@ export function buildQueue(setup: Setup, history: WorkoutSet[], now: number) {
       lastPerformed,
       ...exercise.muscleIds.map((id) => recent.get(id) ?? 0),
     );
-    if (lastTrained && now - lastTrained < recovery) return [];
-
-    const baseline = suggestedSet(machineType.settings, last?.performance);
-    const matching = new Set(
-      sets
-        .filter(
-          ({ performance, createdAt }) =>
-            now - Date.parse(createdAt) <= progressWindow &&
-            baseline.kind === "strength" &&
-            performance.kind === "strength" &&
-            performance.weight >= baseline.weight &&
-            performance.reps >= baseline.reps,
+    const completed = sessionId
+      ? sets.filter((s) => s.sessionId === sessionId).length
+      : 0;
+    const interval = ((exercise.minIntervalForRepeat ?? 48) * day) / 24;
+    const until = lastPerformed
+      ? Math.max(
+          lastPerformed + interval,
+          lastTrained > lastPerformed ? lastTrained + recovery : 0,
         )
-        .map((set) => set.sessionId),
+      : lastTrained
+        ? lastTrained + recovery
+        : 0;
+    const readyAt =
+      until > now && !completed ? new Date(until).toISOString() : null;
+    if (!sessionId && readyAt) return [];
+
+    const baseline = suggestedSet(
+      machineType.settings,
+      last?.performance,
+      exercise.numberPerSet,
     );
     return [
       {
         exercise,
         machineType,
         baseline,
-        progress: Math.min(3, matching.size),
+        progress: matchingSets(sets, baseline, now),
+        completed,
+        readyAt,
         score: Math.max(
           0,
           ...exercise.muscleIds.map((id) => priority.get(id) ?? 0),
@@ -74,10 +92,33 @@ export function buildQueue(setup: Setup, history: WorkoutSet[], now: number) {
 
   candidates.sort(
     (a, b) =>
+      Number(a.completed >= (a.exercise.setsPerSession ?? 3) || !!a.readyAt) -
+        Number(
+          b.completed >= (b.exercise.setsPerSession ?? 3) || !!b.readyAt,
+        ) ||
+      Number(b.completed > 0) - Number(a.completed > 0) ||
       b.score - a.score ||
       a.lastPerformed - b.lastPerformed ||
       a.exercise.name.localeCompare(b.exercise.name) ||
       a.exercise.id.localeCompare(b.exercise.id),
   );
   return z.array(queueItem).parse(candidates);
+}
+
+export function matchingSets(
+  sets: WorkoutSet[],
+  level: Performance,
+  now: number,
+) {
+  if (level.kind !== "strength") return 0;
+  return sets.filter(({ performance, createdAt }) => {
+    const age = now - Date.parse(createdAt);
+    return (
+      age >= 0 &&
+      age <= progressWindow &&
+      performance.kind === "strength" &&
+      performance.weight >= level.weight &&
+      performance.reps >= level.reps
+    );
+  }).length;
 }

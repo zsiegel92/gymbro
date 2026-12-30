@@ -1,21 +1,28 @@
+import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { withMcpUser } from "../auth/access";
-import * as gym from "../gym/queries";
 import { gymTemplateInput } from "../gym/fixtures";
+import { downloadPhoto } from "../gym/import-image";
+import * as gym from "../gym/queries";
 import {
+  exercise,
   exerciseInput,
   exerciseRotation,
   gymInput,
+  id,
   machineInput,
+  machineType,
   machineTypeInput,
+  muscleId,
   photoInput,
+  photoKey,
   photoRef,
   priority,
 } from "../gym/schemas";
 import * as workouts from "../workouts/queries";
-import { logInput } from "../workouts/schemas";
+import { logInput, startInput } from "../workouts/schemas";
 import { failure } from "./http";
 
 type ToolHandler<Schema extends z.ZodObject> = (
@@ -26,6 +33,18 @@ const serveMcp = withMcpUser(async (request, userId) => {
   if (request.method !== "POST")
     return new Response(null, { status: 405, headers: { Allow: "POST" } });
 
+  const server = trainingTools(userId);
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    enableJsonResponse: true,
+  });
+  await server.connect(transport);
+  try {
+    return await transport.handleRequest(request);
+  } finally {
+    await server.close();
+  }
+});
+export function trainingTools(userId: string) {
   const server = new McpServer({ name: "gym-bro", version: "1.0.0" });
   const tool = <Input extends z.ZodObject>(
     name: string,
@@ -114,6 +133,17 @@ const serveMcp = withMcpUser(async (request, userId) => {
     (input) => gym.savePriority(userId, input),
   );
   tool(
+    "photo_import",
+    "Import photo from web",
+    "Use a direct HTTPS JPEG, PNG or WebP URL from your search. Returns a key for photo_view. Only import images you can use.",
+    photoRef.extend({ url: z.url().max(4096) }),
+    async ({ kind, parentId, url }) => {
+      const source = await downloadPhoto(url);
+      const { id } = await gym.addPhoto(userId, { kind, parentId, source });
+      return { kind, parentId, id };
+    },
+  );
+  tool(
     "photo_add",
     "Upload photo",
     "Save a JPEG, PNG or WebP image for equipment or an exercise",
@@ -123,9 +153,14 @@ const serveMcp = withMcpUser(async (request, userId) => {
   tool(
     "photo_list",
     "List photos",
-    "Read photos for equipment or an exercise",
-    photoRef,
-    (input) => gym.listPhotos(userId, input),
+    "List image keys for photo_view. Request includeData only for raw data URLs.",
+    photoRef.extend({ includeData: z.boolean().optional() }),
+    async (input) =>
+      (await gym.listPhotos(userId, input)).map((p) =>
+        input.includeData
+          ? p
+          : { id: p.id, parentId: p.parentId, kind: input.kind },
+      ),
     true,
   );
   tool(
@@ -140,29 +175,138 @@ const serveMcp = withMcpUser(async (request, userId) => {
     "workout_history",
     "Workout history",
     "List your most recent recorded sets",
-    empty,
-    () => workouts.getHistory(userId),
+    z.object({
+      limit: z.int().positive().max(1000).optional(),
+      offset: z.int().nonnegative().optional(),
+    }),
+    (i) => workouts.getHistory(userId, i.limit, i.offset),
     true,
   );
   tool(
     "workout_record_set",
     "Record set",
-    "Record a strength or cardio set using a client-generated UUID",
+    "Pass sessionId from workout_start, exerciseId, local day, performance and a new UUID per set. Reuse that UUID for retries.",
     logInput,
     (input) => workouts.recordSet(userId, input),
   );
 
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    enableJsonResponse: true,
-  });
-  await server.connect(transport);
-  try {
-    return await transport.handleRequest(request);
-  } finally {
-    await server.close();
-  }
-});
-
+  tool(
+    "equipment_edit",
+    "Edit machine type",
+    "Save a machine type from gym_setup with revised settings",
+    machineType,
+    (i) => gym.editType(userId, i),
+  );
+  tool(
+    "equipment_delete_type",
+    "Delete unused machine type",
+    "Delete a shared type and its photos. Fails if any machine or exercise uses it. Use equipment_remove for one gym placement.",
+    z.object({ id }),
+    (i) => gym.deleteMachineType(userId, i.id),
+  );
+  tool(
+    "equipment_remove",
+    "Remove placement",
+    "Remove a machine from a gym by machine ID",
+    z.object({ id }),
+    (i) => gym.removeMachine(userId, i.id),
+  );
+  tool(
+    "exercise_edit",
+    "Edit exercise",
+    "Save an exercise from gym_setup with revised groups, targets or rotation. Null level target uses three times sets per session.",
+    exercise,
+    (i) => gym.editExercise(userId, i),
+  );
+  tool(
+    "photo_remove",
+    "Remove image",
+    "Delete one owned photo using the key from gym_setup",
+    photoKey,
+    (i) => gym.removePhoto(userId, i),
+  );
+  server.registerTool(
+    "muscle_view",
+    {
+      description:
+        "Show the muscle illustration for a muscle ID from gym_setup",
+      inputSchema: z.object({ muscleId }),
+      annotations: { readOnlyHint: true },
+    },
+    async (input) => {
+      const muscle = (await gym.listMuscles()).find(
+        (m) => m.id === input.muscleId,
+      );
+      if (!muscle)
+        return {
+          isError: true,
+          content: [{ type: "text", text: "Unknown muscle" }],
+        };
+      const bytes = await readFile(`${process.cwd()}/public${muscle.image}`);
+      return {
+        content: [
+          {
+            type: "image",
+            mimeType: "image/png",
+            data: bytes.toString("base64"),
+          },
+        ],
+      };
+    },
+  );
+  server.registerTool(
+    "photo_view",
+    {
+      description: "Show an image using a photo key from gym_setup",
+      inputSchema: photoKey,
+      annotations: { readOnlyHint: true },
+    },
+    async (input) => {
+      try {
+        return {
+          content: [{ type: "image", ...(await gym.imageData(userId, input)) }],
+        };
+      } catch (error) {
+        return {
+          isError: true,
+          content: [{ type: "text", text: failure(error).message }],
+        };
+      }
+    },
+  );
+  tool(
+    "workout_start",
+    "Start workout",
+    "Start at a gym on the local calendar day",
+    startInput,
+    (i) => workouts.startVisit(userId, i),
+  );
+  tool(
+    "workout_sessions",
+    "List workouts",
+    "List workout IDs, gyms and completion state",
+    empty,
+    () => workouts.visits(userId),
+    true,
+  );
+  const session = z.object({ sessionId: id });
+  tool(
+    "workout_rotation",
+    "Workout rotation",
+    "List available exercises with recovery, session counts and level progress",
+    session,
+    (i) => workouts.rotation(userId, i.sessionId),
+    true,
+  );
+  tool(
+    "workout_finish",
+    "Finish workout",
+    "Close a workout to further sets",
+    session,
+    (i) => workouts.finishVisit(userId, i.sessionId),
+  );
+  return server;
+}
 export async function handleMcp(request: Request) {
   try {
     return await serveMcp(request);

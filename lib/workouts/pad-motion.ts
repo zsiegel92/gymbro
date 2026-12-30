@@ -1,5 +1,5 @@
-export const neutralRadius = 40;
-const engage = neutralRadius + 10;
+export const neutralRadius = 14;
+const engage = neutralRadius + 6;
 
 export function padMotion(
   x: number,
@@ -15,7 +15,7 @@ export function padMotion(
 
   // Leave a neutral corridor through diagonal turns, even beyond the center.
   const threshold = continuing ? neutralRadius : engage;
-  const alignment = continuing ? 0.85 : 0.7;
+  const alignment = continuing ? 0.98 : 0.93;
   if (
     Math.abs(distance) <= threshold ||
     cross > Math.abs(distance) * alignment

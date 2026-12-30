@@ -119,7 +119,6 @@ function EdgePreview({
 }) {
   const { sign, axis } = directions[direction];
   const next = step(current, sign);
-  if (next === current) return null;
 
   const extension = [];
   let previous = next;
@@ -128,7 +127,7 @@ function EdgePreview({
     if (number === previous) break;
     const style: CSSProperties & { "--index": number } = { "--index": index };
     extension.push(
-      <span className="pad-beyond" key={number} style={style}>
+      <span className="pad-beyond" key={direction + index} style={style}>
         {number}
       </span>,
     );
@@ -160,12 +159,9 @@ export function StrengthPad({
 }) {
   const hintId = useId();
   const [room, setRoom] = useState({ left: 0, right: 0 });
-  const [offset, setOffset] = useState<{
-    direction: Direction | "center";
-    x: number;
-    y: number;
-  } | null>(null);
-  const dragging = offset !== null;
+  const [stroke, setStroke] = useState<Direction | "center" | null>(null);
+  const grip = useRef<HTMLButtonElement>(null);
+  const dragging = stroke !== null;
   const drag = useRef<{
     x: number;
     y: number;
@@ -214,7 +210,7 @@ export function StrengthPad({
   const count = Number.isFinite(previewCount)
     ? Math.max(0, Math.floor(previewCount))
     : 2;
-  const active = offset?.direction ?? "center";
+  const active = stroke ?? "center";
 
   function extraValues(direction: Direction) {
     const limit = active === direction ? count : Math.max(0, count - 1);
@@ -285,7 +281,8 @@ export function StrengthPad({
   const stopDrag = useCallback(() => {
     drag.current = null;
     resetProgress();
-    setOffset(null);
+    grip.current?.style.removeProperty("translate");
+    setStroke(null);
   }, [resetProgress]);
 
   useEffect(() => {
@@ -307,7 +304,7 @@ export function StrengthPad({
   function startDrag(event: PointerEvent<HTMLButtonElement>) {
     if (event.button !== 0 || !event.isPrimary) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    const bounds = event.currentTarget.getBoundingClientRect();
+
     const pad = surface.current?.getBoundingClientRect();
     if (pad) {
       const inset = 8 - clamp(140 - pad.width / 2, 0, 14);
@@ -319,14 +316,14 @@ export function StrengthPad({
       });
     }
     drag.current = {
-      x: bounds.left + bounds.width / 2,
-      y: bounds.top + bounds.height / 2,
+      x: event.clientX,
+      y: event.clientY,
       direction: 0,
       vertical: false,
       progress: 0,
       speed: 0,
     };
-    setOffset({ x: 0, y: 0, direction: "center" });
+    setStroke("center");
   }
 
   function moveDrag(event: PointerEvent<HTMLButtonElement>) {
@@ -338,13 +335,11 @@ export function StrengthPad({
     const x = increaseOnly ? Math.max(0, dx) : dx;
     const y = increaseOnly ? Math.max(0, dy) : dy;
     const { vertical, direction, travel } = padMotion(x, y, start);
-    setOffset({
-      direction: strokeDirection(vertical, direction),
-      x: vertical ? 0 : travel,
-      y: vertical ? -travel : 0,
-    });
+    // Follow the pointer within the grip area without rendering the preview tree on every move.
+    event.currentTarget.style.translate = `clamp(calc(-1 * var(--grip-limit)), ${x * 0.65}px, var(--grip-limit)) ${clamp(-y * 0.65, -26, 26)}px`;
     start.speed = 1.6 + 8 * clamp(Math.abs(travel) / 76, 0, 1) ** 2;
     if (direction !== start.direction || vertical !== start.vertical) {
+      setStroke(strokeDirection(vertical, direction));
       start.vertical = vertical;
       start.direction = direction;
       start.progress = 0;
@@ -376,13 +371,7 @@ export function StrengthPad({
           type="button"
           aria-label={label}
           aria-describedby={hintId}
-          style={
-            offset
-              ? {
-                  translate: `clamp(calc(-1 * var(--grip-limit)), ${offset.x * 0.65}px, var(--grip-limit)) ${clamp(offset.y * 0.65, -26, 26)}px`,
-                }
-              : undefined
-          }
+          ref={grip}
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
           onLostPointerCapture={stopDrag}

@@ -2,20 +2,27 @@
 
 import { useState } from "react";
 import { type Settings, weights } from "@/lib/gym/schemas";
-import { type Performance, performance } from "@/lib/workouts/schemas";
+import { matchingSets } from "@/lib/workouts/queue";
+import {
+  type Performance,
+  performance,
+  type WorkoutSet,
+} from "@/lib/workouts/schemas";
 import { StrengthPad } from "./strength-pad";
 import { Button } from "./ui/button";
 
 export function SetEditor({
   settings,
   baseline,
-  progress,
+  sets,
+  target,
   pending,
   onDone,
 }: {
   settings: Settings;
   baseline: Performance;
-  progress: number;
+  sets: WorkoutSet[];
+  target: number;
   pending: boolean;
   onDone: (value: Performance) => void;
 }) {
@@ -67,6 +74,9 @@ export function SetEditor({
       </form>
     );
   const original = baseline.kind === "strength" ? baseline : value;
+  const now = Date.now();
+  const progress = Math.min(target, matchingSets(sets, value, now));
+  const canIncrease = matchingSets(sets, original, now) >= target;
   const available = weights(settings);
   const bodyweight = available.length === 1 && available[0] === 0;
   return (
@@ -83,16 +93,18 @@ export function SetEditor({
           <span>Reps</span>
         </div>
       </div>
-      <div className={`progress ${progress === 3 ? "full" : ""}`}>
+      <div className={`progress ${progress === target ? "full" : ""}`}>
         <div>
-          <span>Progress toward an increase</span>
-          <strong>{progress}/3</strong>
+          <span>Matching sets · 30 days</span>
+          <strong>
+            {progress}/{target}
+          </strong>
         </div>
         <meter
           min={0}
-          max={3}
+          max={target}
           value={progress}
-          aria-label="Qualifying workouts over the last 30 days"
+          aria-label="Qualifying sets over the last 30 days"
         />
       </div>
       <div className="pads">
@@ -103,7 +115,7 @@ export function SetEditor({
           increaseOnly={false}
           onChange={setValue}
         />
-        {progress === 3 && (
+        {canIncrease && (
           <StrengthPad
             value={value}
             baseline={original}

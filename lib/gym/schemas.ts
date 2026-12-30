@@ -39,20 +39,29 @@ export const machineType = namedEntity.extend({ settings });
 export const machine = namedEntity.extend({ gymId: id, machineTypeId: id });
 export const exercise = namedEntity.extend({
   machineTypeId: id,
+  minIntervalForRepeat: z
+    .int()
+    .min(0)
+    .max(8760)
+    .optional()
+    .describe("Hours between visits, default 48"),
+  numberPerSet: z.int().min(1).max(500).optional(),
+  setsPerSession: z.int().min(1).max(100).optional(),
+  targetSetsBeforeLevelUp: z.int().min(1).max(10000).nullish(),
   inRotation: z.boolean(),
-  muscleIds: z.array(muscleId),
+  muscleIds: z
+    .array(muscleId)
+    .max(30)
+    .refine(
+      (ids) => ids.length === new Set(ids).size,
+      "Muscle groups must be unique",
+    ),
 });
 export const gymInput = gym.omit({ id: true });
 export const machineTypeInput = machineType.omit({ id: true });
 export const machineInput = machine.omit({ id: true });
 export const exerciseRow = exercise.omit({ muscleIds: true });
-export const exerciseInput = exercise
-  .omit({ id: true })
-  .extend({ muscleIds: exercise.shape.muscleIds.max(30) })
-  .refine(
-    (v) => v.muscleIds.length === new Set(v.muscleIds).size,
-    "Muscle groups must be unique",
-  );
+export const exerciseInput = exercise.omit({ id: true });
 export const exerciseRotation = exercise
   .pick({ inRotation: true })
   .extend({ exerciseId: exercise.shape.id });
@@ -65,7 +74,14 @@ export const priority = z.object({
   muscleId,
   priority: z.number().int().min(0).max(5),
 });
+export const photoKey = z.object({
+  id,
+  parentId: id,
+  kind: z.enum(["exercise", "machine-type"]),
+});
+export type PhotoKey = z.infer<typeof photoKey>;
 export const setup = z.object({
+  photos: photoKey.array().optional(),
   gyms: z.array(gym),
   machineTypes: z.array(machineType),
   machines: z.array(machine),

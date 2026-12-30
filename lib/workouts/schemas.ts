@@ -24,8 +24,19 @@ export const performance = z.discriminatedUnion("kind", [
   cardio,
   timed,
 ]);
+export const visit = z.object({
+  id,
+  gymId: id.nullable(),
+  day: z.iso.date(),
+  finished: z.boolean(),
+});
+export type Visit = z.infer<typeof visit>;
+export const startInput = visit.pick({ day: true }).extend({ gymId: id });
+export type StartInput = z.infer<typeof startInput>;
 export const logInput = z.object({
   id,
+  sessionId: id.optional(),
+  machineId: id.nullish(),
   exerciseId: id,
   performance,
   day: z.iso.date(),
@@ -37,7 +48,9 @@ export const queueItem = z.object({
   exercise,
   machineType,
   baseline: performance,
-  progress: z.number().int().min(0).max(3),
+  progress: z.int().nonnegative(),
+  completed: z.int().nonnegative(),
+  readyAt: z.iso.datetime().nullable(),
 });
 export type WorkoutSet = z.infer<typeof set>;
 export type WorkoutSetInput = z.infer<typeof logInput>;
@@ -47,6 +60,7 @@ export type StrengthPerformance = Extract<Performance, { kind: "strength" }>;
 export function suggestedSet(
   settings: Settings,
   previous?: Performance,
+  reps = 7,
 ): Performance {
   if (settings.kind === "cardio") {
     return previous?.kind === "cardio"
@@ -61,7 +75,7 @@ export function suggestedSet(
   const available = weights(settings);
   return {
     kind: "strength",
-    reps: previous?.kind === "strength" ? previous.reps : 8,
+    reps: previous?.kind === "strength" ? previous.reps : reps,
     weight:
       previous?.kind === "strength" && available.includes(previous.weight)
         ? previous.weight

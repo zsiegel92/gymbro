@@ -4,7 +4,11 @@ const config: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   outputFileTracingIncludes: {
-    "/api/mcp": ["./fixtures/gym/images/**/*", "./fixtures/gym/exercises/**/*"],
+    "/api/mcp": [
+      "./public/muscles/*.png",
+      "./fixtures/gym/images/**/*",
+      "./fixtures/gym/exercises/**/*",
+    ],
   },
 };
 export default config;

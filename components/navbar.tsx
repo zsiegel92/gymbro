@@ -11,9 +11,9 @@ import { Button } from "./ui/button";
 const trainingLinks = [
   ["/workout", "Workout"],
   ["/gyms", "Gyms"],
-  ["/equipment", "Equipment"],
+  ["/equipment", "Machine types"],
   ["/exercises", "Exercises"],
-  ["/history", "History"],
+  ["/muscle-groups", "Muscles"],
   ["/settings", "Settings"],
 ];
 
@@ -51,7 +51,12 @@ export function Navbar({
       if (!href) return null;
       const active =
         pathname === href ||
-        (href === "/gyms" && pathname.startsWith("/gyms/"));
+        pathname.startsWith(`${href}/`) ||
+        (href === "/gyms" && pathname.startsWith("/machines/")) ||
+        (href === "/workout" &&
+          (pathname.startsWith("/workout/") || pathname === "/workouts")) ||
+        (href === "/gyms" &&
+          (pathname.startsWith("/gyms/") || pathname.startsWith("/gym/")));
       return (
         <Link
           key={href}

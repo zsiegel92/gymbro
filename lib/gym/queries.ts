@@ -13,6 +13,7 @@ import {
   muscleGroups,
   priorities,
 } from "../db/schema";
+import { normalizePhoto } from "./images";
 import {
   type ExerciseInput,
   type ExerciseRotation,
@@ -88,7 +89,7 @@ export async function listMachineTypes(userId: string) {
         .select()
         .from(machineTypes)
         .where(eq(machineTypes.userId, userId))
-        .orderBy(asc(machineTypes.name)),
+        .orderBy(asc(machineTypes.name), asc(machineTypes.id)),
     );
 }
 
@@ -101,24 +102,43 @@ export async function listPriorities(userId: string) {
 }
 
 export async function getSetup(userId: string) {
-  const [gymRows, types, machineRows, exerciseRows, muscles, priorityRows] =
-    await Promise.all([
+  const [
+    gymRows,
+    types,
+    machineRows,
+    exerciseRows,
+    muscles,
+    priorityRows,
+    typeImages,
+    movementImages,
+  ] = await Promise.all([
+    db
+      .select()
+      .from(gyms)
+      .where(eq(gyms.userId, userId))
+      .orderBy(asc(gyms.name)),
+    listMachineTypes(userId),
+    db
+      .select()
+      .from(machines)
+      .where(eq(machines.userId, userId))
+      .orderBy(asc(machines.name)),
+    listExercises(userId),
+    listMuscles(),
+    listPriorities(userId),
+    ...[machineTypePhotos, exercisePhotos].map((t) =>
       db
-        .select()
-        .from(gyms)
-        .where(eq(gyms.userId, userId))
-        .orderBy(asc(gyms.name)),
-      listMachineTypes(userId),
-      db
-        .select()
-        .from(machines)
-        .where(eq(machines.userId, userId))
-        .orderBy(asc(machines.name)),
-      listExercises(userId),
-      listMuscles(),
-      listPriorities(userId),
-    ]);
+        .select({ id: t.id, parentId: t.parentId })
+        .from(t)
+        .where(eq(t.userId, userId))
+        .orderBy(asc(t.id)),
+    ),
+  ]);
   return setup.parse({
+    photos: [
+      ...(typeImages ?? []).map((p) => ({ ...p, kind: "machine-type" })),
+      ...(movementImages ?? []).map((p) => ({ ...p, kind: "exercise" })),
+    ],
     gyms: gymRows,
     machineTypes: types,
     machines: machineRows,
@@ -206,6 +226,7 @@ export async function addPhoto(
   { kind, parentId, source }: PhotoInput,
 ) {
   const table = kind === "machine-type" ? machineTypePhotos : exercisePhotos;
+  source = await normalizePhoto(source);
   const parent = kind === "machine-type" ? machineTypes : exercises;
   return db.transaction(async (tx) => {
     const [owned] = await tx
@@ -245,3 +266,109 @@ export async function listPhotos(userId: string, { kind, parentId }: PhotoRef) {
 }
 
 export { importGymTemplate, inspectGymTemplate } from "./templates/queries";
+
+export async function editExercise(
+  userId: string,
+  { id: exerciseId, muscleIds, ...values }: import("./schemas").Exercise,
+) {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(exercises)
+      .set(values)
+      .where(and(eq(exercises.userId, userId), eq(exercises.id, exerciseId)))
+      .returning();
+    if (!row) throw new ApiError(404, "Exercise not found");
+    await tx
+      .delete(exerciseMuscles)
+      .where(
+        and(
+          eq(exerciseMuscles.userId, userId),
+          eq(exerciseMuscles.exerciseId, exerciseId),
+        ),
+      );
+    if (muscleIds.length)
+      await tx
+        .insert(exerciseMuscles)
+        .values(
+          muscleIds.map((muscleId) => ({ userId, exerciseId, muscleId })),
+        );
+    return exercise.parse({ ...row, muscleIds });
+  });
+}
+export async function editType(
+  userId: string,
+  { id: typeId, ...values }: import("./schemas").MachineType,
+) {
+  const [row] = await db
+    .update(machineTypes)
+    .set(values)
+    .where(and(eq(machineTypes.userId, userId), eq(machineTypes.id, typeId)))
+    .returning();
+  if (!row) throw new ApiError(404, "Equipment not found");
+  return machineType.parse(row);
+}
+export async function removeMachine(userId: string, machineId: string) {
+  const [row] = await db
+    .delete(machines)
+    .where(and(eq(machines.userId, userId), eq(machines.id, machineId)))
+    .returning();
+  if (!row) throw new ApiError(404, "Machine not found");
+  return machine.parse(row);
+}
+export async function removePhoto(
+  userId: string,
+  { kind, parentId, id: photoId }: PhotoRef & { id: string },
+) {
+  const table = kind === "exercise" ? exercisePhotos : machineTypePhotos;
+  const [row] = await db
+    .delete(table)
+    .where(
+      and(
+        eq(table.userId, userId),
+        eq(table.parentId, parentId),
+        eq(table.id, photoId),
+      ),
+    )
+    .returning({ id: table.id });
+  if (!row) throw new ApiError(404, "Photo not found");
+  return z.object({ id }).parse(row);
+}
+export async function imageData(
+  userId: string,
+  key: import("./schemas").PhotoKey,
+) {
+  const t = key.kind === "exercise" ? exercisePhotos : machineTypePhotos;
+  const [row] = await db
+    .select()
+    .from(t)
+    .where(
+      and(eq(t.userId, userId), eq(t.parentId, key.parentId), eq(t.id, key.id)),
+    );
+  if (!row) throw new ApiError(404, "Photo not found");
+  const [header, data] = photo.parse(row).source.split(",");
+  return {
+    mimeType: z.string().parse(header?.slice(5, -7)),
+    data: z.base64().parse(data),
+  };
+}
+
+export async function deleteMachineType(userId: string, typeId: string) {
+  try {
+    const [row] = await db
+      .delete(machineTypes)
+      .where(and(eq(machineTypes.userId, userId), eq(machineTypes.id, typeId)))
+      .returning({ id: machineTypes.id });
+    if (!row) throw new ApiError(404, "Machine type not found");
+    return z.object({ id }).parse(row);
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      z.object({ code: z.literal("23503") }).safeParse(error.cause).success
+    )
+      throw new ApiError(
+        409,
+        "This type is still used by a machine or exercise",
+      );
+    throw error;
+  }
+}

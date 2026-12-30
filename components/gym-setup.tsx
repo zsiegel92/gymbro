@@ -1,162 +1,186 @@
 "use client";
 
-import { KeyRound } from "lucide-react";
+import { KeyRound, Pencil } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { useQueryState } from "nuqs";
+import {
+  type FormEvent,
+  startTransition,
+  useOptimistic,
+  useState,
+} from "react";
 import { z } from "zod";
+import { deleteType, saveExercise, saveType } from "@/lib/actions";
 import { api, read } from "@/lib/api/client";
 import { tokenResult } from "@/lib/api/client-schemas";
 import {
+  type Exercise,
   exercise,
   exerciseInput,
-  exerciseRow,
   gym,
   gymInput,
-  id,
-  machine,
-  machineInput,
   machineType,
   machineTypeInput,
-  type Photo,
-  type PhotoRef,
-  photo,
-  photoInput,
-  photoSize,
   priority,
   type Setup,
 } from "@/lib/gym/schemas";
+import {
+  type Card,
+  Collection,
+  equipmentCard,
+  movement,
+  TypePicker,
+} from "./collection";
+import { Photos } from "./photos";
 import { Button } from "./ui/button";
 
 const ok = z.object({ ok: z.literal(true) });
 const rest = api.v1.gym;
 const field = (data: FormData, name: string) => String(data.get(name) ?? "");
 
-async function imageSource(file: File) {
-  if (
-    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-    file.size > 15_000_000
-  ) {
-    throw new Error("Choose a JPEG, PNG or WebP under 15 MB");
-  }
-  const bitmap = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height));
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Could not open the photo");
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.78, 0.6, 0.4, 0.25]) {
-      const source = canvas.toDataURL("image/webp", quality);
-      if (source.length <= photoSize) return source;
-    }
-    throw new Error("Try a smaller photo");
-  } finally {
-    bitmap.close();
-  }
-}
-
-function Photos({ target }: { target: PhotoRef }) {
-  const [photos, setPhotos] = useState<Photo[]>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const { kind, parentId } = target;
-  useEffect(() => {
-    let active = true;
-    void read(
-      rest.photos.$get({ query: { kind, parentId } }),
-      z.array(photo),
-    ).then(
-      (items) => {
-        if (active) setPhotos(items);
-      },
-      (cause: unknown) => {
-        if (active)
-          setError(
-            cause instanceof Error ? cause.message : "Photo request failed",
-          );
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [kind, parentId]);
-
-  async function run(upload: File) {
-    setBusy(true);
-    setError("");
-    try {
-      const source = await imageSource(upload);
-      await read(
-        rest.photos.$post({ json: photoInput.parse({ ...target, source }) }),
-        z.object({ id }),
-      );
-      setPhotos(
-        await read(rest.photos.$get({ query: target }), z.array(photo)),
-      );
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Photo request failed");
-    } finally {
-      setBusy(false);
-    }
-  }
+function Targets({ item }: { item?: Exercise }) {
   return (
-    <div className="photos">
-      <label className="photo-upload">
-        Add photo
+    <div className="grid grid-cols-2 gap-2">
+      <label>
+        Repeat after (hours)
         <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={busy || (!photos && !error)}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void run(file);
-            event.target.value = "";
-          }}
+          type="number"
+          name="hours"
+          required
+          min={0}
+          max={8760}
+          defaultValue={item?.minIntervalForRepeat ?? 48}
         />
       </label>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {photos && (
-        <div className="photo-grid">
-          {photos.length ? (
-            photos.map((item) => (
-              <Image
-                key={item.id}
-                src={item.source}
-                alt="Equipment or exercise photo"
-                width={100}
-                height={100}
-                unoptimized
-              />
-            ))
-          ) : (
-            <span>No photos yet.</span>
-          )}
-        </div>
-      )}
+      <label>
+        Starting reps
+        <input
+          type="number"
+          name="reps"
+          required
+          min={1}
+          max={500}
+          defaultValue={item?.numberPerSet ?? 7}
+        />
+      </label>
+      <label>
+        Sets per visit
+        <input
+          type="number"
+          name="sets"
+          required
+          min={1}
+          max={100}
+          defaultValue={item?.setsPerSession ?? 3}
+        />
+      </label>
+      <label>
+        Sets to level up
+        <input
+          type="number"
+          name="target"
+          min={1}
+          max={10000}
+          defaultValue={item?.targetSetsBeforeLevelUp ?? ""}
+          placeholder="Auto · 3 × sets"
+        />
+      </label>
     </div>
   );
 }
-
+function exerciseValues(input: FormData) {
+  return exerciseInput.parse({
+    name: field(input, "name"),
+    machineTypeId: field(input, "machineTypeId"),
+    muscleIds: input.getAll("muscle"),
+    inRotation: input.has("rotation"),
+    minIntervalForRepeat: Number(input.get("hours")),
+    numberPerSet: Number(input.get("reps")),
+    setsPerSession: Number(input.get("sets")),
+    targetSetsBeforeLevelUp: Number(input.get("target")) || null,
+  });
+}
+function Groups({ data, item }: { data: Setup; item?: Exercise }) {
+  return (
+    <fieldset>
+      <legend>Muscle groups</legend>
+      <div className="checks">
+        {data.muscles.map((m) => (
+          <label className="checkbox" key={m.id}>
+            <input
+              type="checkbox"
+              name="muscle"
+              value={m.id}
+              defaultChecked={item?.muscleIds.includes(m.id)}
+            />
+            <Image src={m.image} alt="" width={32} height={32} />
+            {m.name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 export function GymSetup({
   data,
   page,
-  gymId,
   catalog,
+  itemId,
 }: {
   data: Setup;
-  page: "gyms" | "equipment" | "exercises" | "settings";
-  gymId: string | undefined;
+  page: "gyms" | "equipment" | "exercises" | "settings" | "muscle-groups";
+
+  itemId?: string;
   catalog: Setup["machineTypes"];
 }) {
   const router = useRouter();
+  const [priorities, optimisticPriority] = useOptimistic(
+    data.priorities,
+    (rows, update: Setup["priorities"][number]) => [
+      ...rows.filter((r) => r.muscleId !== update.muscleId),
+      update,
+    ],
+  );
+  const [editing, edit] = useQueryState("edit");
+  function pencil(item: Card, close: () => void) {
+    return (
+      <Button
+        type="button"
+        size="touch"
+        variant="ghost"
+        aria-label={`Edit ${item.name}`}
+        onClick={() => {
+          close();
+          void edit(item.id).then(() =>
+            requestAnimationFrame(() =>
+              document
+                .getElementById(`card-${item.id}`)
+                ?.scrollIntoView({ block: "start" }),
+            ),
+          );
+        }}
+      >
+        <Pencil />
+      </Button>
+    );
+  }
+  const controls = () => (
+    <div className="flex gap-2">
+      <Button type="submit" size="touch" disabled={busy}>
+        Save
+      </Button>
+      <Button
+        type="button"
+        size="touch"
+        variant="outline"
+        onClick={() => void edit(null)}
+      >
+        Cancel
+      </Button>
+    </div>
+  );
   const [kind, setKind] = useState("linear");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -188,9 +212,11 @@ export function GymSetup({
     event.preventDefault();
     const form = event.currentTarget;
     const input = new FormData(form);
-    void run(async () => {
-      await action(input);
-      form.reset();
+    startTransition(async () => {
+      await run(async () => {
+        await action(input);
+        form.reset();
+      });
     });
   }
 
@@ -208,8 +234,15 @@ export function GymSetup({
             <ul>
               {data.gyms.map((item) => (
                 <li key={item.id}>
-                  <Link className="text-button" href={`/gyms/${item.id}`}>
-                    {item.name}
+                  <Link
+                    className="flex w-full items-center gap-3 rounded-xl border p-3"
+                    href={`/gym/${item.id}`}
+                  >
+                    <strong className="mr-auto">{item.name}</strong>
+                    <small>
+                      {data.machines.filter((m) => m.gymId === item.id).length}{" "}
+                      machines →
+                    </small>
                   </Link>
                 </li>
               ))}
@@ -249,315 +282,404 @@ export function GymSetup({
           </section>
         )}
         {page === "equipment" && (
-          <>
-            <section>
-              <h3>Machines</h3>
-              <ul>
-                {data.machines.map((item) => (
-                  <li key={item.id}>
-                    {item.name} ·{" "}
-                    {data.gyms.find((gym) => gym.id === item.gymId)?.name}
-                  </li>
-                ))}
-              </ul>
-              <form
-                onSubmit={(event) =>
-                  submit(event, (input) =>
-                    read(
-                      rest.machines.$post({
-                        json: machineInput.parse({
-                          name: field(input, "name"),
-                          gymId: field(input, "gymId"),
-                          machineTypeId: field(input, "machineTypeId"),
-                        }),
-                      }),
-                      machine,
-                    ),
-                  )
-                }
-              >
-                <label>
-                  Machine name
-                  <input name="name" required maxLength={100} />
-                </label>
-                <label>
-                  Gym
-                  <select name="gymId" required defaultValue={gymId}>
-                    <option value="">Choose gym</option>
-                    {data.gyms.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Equipment type
-                  <select name="machineTypeId" required>
-                    <option value="">Choose equipment</option>
-                    {catalog.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Button
-                  type="submit"
-                  size="touch"
-                  variant="outline"
-                  disabled={busy || !data.gyms.length || !catalog.length}
-                >
-                  Add machine
-                </Button>
-              </form>
-            </section>
-            <section>
-              <h3>Equipment types</h3>
-              {gymId && (
-                <p>
-                  New equipment types are shared. Add a machine here to use one
-                  at this gym.
-                </p>
-              )}
-              <ul>
-                {data.machineTypes.map((item) => (
-                  <li key={item.id}>
-                    {item.name}{" "}
-                    <Photos
-                      target={{ kind: "machine-type", parentId: item.id }}
-                    />
-                  </li>
-                ))}
-              </ul>
-              <form
-                onSubmit={(event) =>
-                  submit(event, (input) =>
-                    read(
-                      rest["machine-types"].$post({
-                        json: machineTypeInput.parse({
-                          name: field(input, "name"),
-                          settings:
-                            kind === "linear"
-                              ? {
-                                  kind,
-                                  min: Number(field(input, "min")),
-                                  max: Number(field(input, "max")),
-                                  increment: Number(field(input, "increment")),
-                                }
-                              : kind === "custom"
+          <section className="col-span-full">
+            {!itemId && (
+              <p>
+                These definitions are shared across your gyms.{" "}
+                <Link href="/gyms" className="text-button">
+                  Choose a gym to manage its machines →
+                </Link>
+              </p>
+            )}
+            {!itemId && (
+              <details>
+                <summary className="text-button">Define a machine type</summary>
+                <form
+                  onSubmit={(event) =>
+                    submit(event, (input) =>
+                      read(
+                        rest["machine-types"].$post({
+                          json: machineTypeInput.parse({
+                            name: field(input, "name"),
+                            settings:
+                              kind === "linear"
                                 ? {
                                     kind,
-                                    weights: field(input, "weights")
-                                      .split(",")
-                                      .map((part) =>
-                                        part.trim() ? Number(part) : Number.NaN,
-                                      ),
+                                    min: Number(field(input, "min")),
+                                    max: Number(field(input, "max")),
+                                    increment: Number(
+                                      field(input, "increment"),
+                                    ),
                                   }
-                                : { kind },
+                                : kind === "custom"
+                                  ? {
+                                      kind,
+                                      weights: field(input, "weights")
+                                        .split(",")
+                                        .map((part) =>
+                                          part.trim()
+                                            ? Number(part)
+                                            : Number.NaN,
+                                        ),
+                                    }
+                                  : { kind },
+                          }),
                         }),
-                      }),
-                      machineType,
-                    ),
-                  )
-                }
-              >
-                <label>
-                  Equipment name
-                  <input
-                    name="name"
-                    required
-                    maxLength={100}
-                    placeholder="Cable stack"
-                  />
-                </label>
-                <label>
-                  Measurement
-                  <select
-                    value={kind}
-                    onChange={(event) => setKind(event.target.value)}
-                  >
-                    <option value="linear">Even weight increments</option>
-                    <option value="custom">Custom weights</option>
-                    <option value="cardio">Time and distance</option>
-                    <option value="timed">Time only</option>
-                  </select>
-                </label>
-                {kind === "linear" && (
-                  <div className="field-row">
-                    <label>
-                      Min
-                      <input
-                        type="number"
-                        name="min"
-                        required
-                        min={0}
-                        step="0.01"
-                        defaultValue={5}
-                      />
-                    </label>
-                    <label>
-                      Max
-                      <input
-                        type="number"
-                        name="max"
-                        required
-                        min={0}
-                        step="0.01"
-                        defaultValue={100}
-                      />
-                    </label>
-                    <label>
-                      Step
-                      <input
-                        type="number"
-                        name="increment"
-                        required
-                        min="0.01"
-                        step="0.01"
-                        defaultValue={5}
-                      />
-                    </label>
-                  </div>
-                )}
-                {kind === "custom" && (
-                  <label>
-                    Weights, in ascending order
-                    <input name="weights" required placeholder="5, 10, 20" />
-                  </label>
-                )}
-                <Button
-                  type="submit"
-                  size="touch"
-                  variant="outline"
-                  disabled={busy}
+                        machineType,
+                      ),
+                    )
+                  }
                 >
-                  Add equipment
-                </Button>
-              </form>
-            </section>
-          </>
-        )}{" "}
+                  <label>
+                    Equipment name
+                    <input
+                      name="name"
+                      required
+                      maxLength={100}
+                      placeholder="Cable stack"
+                    />
+                  </label>
+                  <label>
+                    Measurement
+                    <select
+                      value={kind}
+                      onChange={(event) => setKind(event.target.value)}
+                    >
+                      <option value="linear">Even weight increments</option>
+                      <option value="custom">Custom weights</option>
+                      <option value="cardio">Time and distance</option>
+                      <option value="timed">Time only</option>
+                    </select>
+                  </label>
+                  {kind === "linear" && (
+                    <div className="field-row">
+                      <label>
+                        Min
+                        <input
+                          type="number"
+                          name="min"
+                          required
+                          min={0}
+                          step="0.01"
+                          defaultValue={5}
+                        />
+                      </label>
+                      <label>
+                        Max
+                        <input
+                          type="number"
+                          name="max"
+                          required
+                          min={0}
+                          step="0.01"
+                          defaultValue={100}
+                        />
+                      </label>
+                      <label>
+                        Step
+                        <input
+                          type="number"
+                          name="increment"
+                          required
+                          min="0.01"
+                          step="0.01"
+                          defaultValue={5}
+                        />
+                      </label>
+                    </div>
+                  )}
+                  {kind === "custom" && (
+                    <label>
+                      Weights, in ascending order
+                      <input name="weights" required placeholder="5, 10, 20" />
+                    </label>
+                  )}
+                  <Button
+                    type="submit"
+                    size="touch"
+                    variant="outline"
+                    disabled={busy}
+                  >
+                    Create machine type
+                  </Button>
+                </form>
+              </details>
+            )}
+            <Collection
+              catalog
+              record={!!itemId}
+              title="Machine types"
+              items={data.machineTypes
+                .filter((t) => !itemId || t.id === itemId)
+                .map((t) => equipmentCard(data, t))}
+              action={pencil}
+            >
+              {(card) => {
+                const t = data.machineTypes.find((t) => t.id === card.id);
+                if (!t || editing !== t.id) return null;
+                const config = t.settings;
+                const used =
+                  data.machines.some((m) => m.machineTypeId === t.id) ||
+                  data.exercises.some((e) => e.machineTypeId === t.id);
+                return (
+                  <form
+                    onSubmit={(event) =>
+                      submit(event, async (input) => {
+                        const settings =
+                          config.kind === "linear"
+                            ? {
+                                kind: config.kind,
+                                min: Number(input.get("min")),
+                                max: Number(input.get("max")),
+                                increment: Number(input.get("increment")),
+                              }
+                            : config.kind === "custom"
+                              ? {
+                                  kind: config.kind,
+                                  weights: field(input, "weights")
+                                    .split(",")
+                                    .map(Number),
+                                }
+                              : config;
+                        await saveType(
+                          machineType.parse({
+                            ...t,
+                            name: field(input, "name"),
+                            settings,
+                          }),
+                        );
+                        await edit(null);
+                      })
+                    }
+                  >
+                    <label>
+                      Name
+                      <input name="name" required defaultValue={t.name} />
+                    </label>
+                    {config.kind === "linear" && (
+                      <div className="field-row">
+                        {Object.entries(config)
+                          .filter(([key]) => key !== "kind")
+                          .map(([key, value]) => (
+                            <label key={key}>
+                              {key}
+                              <input
+                                type="number"
+                                step="0.01"
+                                required
+                                name={key}
+                                defaultValue={value}
+                              />
+                            </label>
+                          ))}
+                      </div>
+                    )}
+                    {config.kind === "custom" && (
+                      <label>
+                        Weights
+                        <input
+                          name="weights"
+                          defaultValue={config.weights.join(", ")}
+                        />
+                      </label>
+                    )}
+                    <Photos
+                      data={data}
+                      target={{ kind: "machine-type", parentId: t.id }}
+                    />
+                    {controls()}
+                    {used ? (
+                      <small>
+                        Remove machines and reassign exercises using this type
+                        before deleting it.
+                      </small>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              `Delete ${t.name} and its photos from your catalog?`,
+                            )
+                          )
+                            void run(async () => {
+                              await deleteType(t.id);
+                              if (itemId) {
+                                router.replace("/equipment");
+                                return;
+                              }
+                              await edit(null);
+                            });
+                        }}
+                      >
+                        Delete machine type
+                      </Button>
+                    )}
+                  </form>
+                );
+              }}
+            </Collection>
+          </section>
+        )}
         {page === "exercises" && (
           <section className="col-span-full">
-            <h3>Exercises</h3>
-            <ul>
-              {data.exercises.map((item) => (
-                <li key={item.id}>
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={item.inRotation}
-                      disabled={busy}
-                      onChange={(event) => {
-                        const inRotation = event.target.checked;
-                        void run(() =>
-                          read(
-                            rest.rotation.$patch({
-                              json: { exerciseId: item.id, inRotation },
-                            }),
-                            exerciseRow,
-                          ),
-                        );
-                      }}
-                    />{" "}
-                    {item.name} <small>In rotation</small>
+            {!itemId && (
+              <details>
+                <summary className="text-button">Add exercise</summary>
+                <form
+                  onSubmit={(event) =>
+                    submit(event, (input) =>
+                      read(
+                        rest.exercises.$post({
+                          json: exerciseValues(input),
+                        }),
+                        exercise,
+                      ),
+                    )
+                  }
+                >
+                  <label>
+                    Exercise name
+                    <input name="name" required maxLength={100} />
                   </label>
-                  <Photos target={{ kind: "exercise", parentId: item.id }} />
-                </li>
-              ))}
-            </ul>
-            <form
-              onSubmit={(event) =>
-                submit(event, (input) =>
-                  read(
-                    rest.exercises.$post({
-                      json: exerciseInput.parse({
-                        name: field(input, "name"),
-                        machineTypeId: field(input, "machineTypeId"),
-                        inRotation: input.has("rotation"),
-                        muscleIds: input.getAll("muscle"),
-                      }),
-                    }),
-                    exercise,
-                  ),
+                  <TypePicker data={data} types={data.machineTypes} />
+                  <Groups data={data} />
+                  <Targets />
+                  <label className="checkbox">
+                    <input type="checkbox" name="rotation" defaultChecked /> In
+                    rotation
+                  </label>
+                  <Button
+                    type="submit"
+                    size="touch"
+                    variant="outline"
+                    disabled={busy || !data.machineTypes.length}
+                  >
+                    Add exercise
+                  </Button>
+                </form>
+              </details>
+            )}
+            <Collection
+              catalog
+              record={!!itemId}
+              title="Movements"
+              items={data.exercises
+                .filter((e) => !itemId || e.id === itemId)
+                .map((e) => {
+                  const card = movement(data, e);
+                  return {
+                    ...card,
+                    detail:
+                      card.detail +
+                      " · " +
+                      (e.inRotation ? "In rotation" : "Paused"),
+                  };
+                })}
+              action={pencil}
+            >
+              {(card) => {
+                const item = data.exercises.find((e) => e.id === card.id);
+                if (!item || editing !== item.id) return null;
+                return (
+                  <form
+                    onSubmit={(event) =>
+                      submit(event, async (input) => {
+                        await saveExercise({
+                          ...exerciseValues(input),
+                          id: item.id,
+                        });
+                        await edit(null);
+                      })
+                    }
+                  >
+                    <label>
+                      Name
+                      <input name="name" required defaultValue={item.name} />
+                    </label>
+                    <TypePicker
+                      data={data}
+                      types={catalog}
+                      initial={item.machineTypeId}
+                    />
+                    <Groups data={data} item={item} />
+                    <Targets item={item} />
+                    <label className="checkbox">
+                      <input
+                        type="checkbox"
+                        name="rotation"
+                        defaultChecked={item.inRotation}
+                      />
+                      In rotation
+                    </label>
+                    <Photos
+                      data={data}
+                      target={{ kind: "exercise", parentId: item.id }}
+                    />
+                    {controls()}
+                  </form>
+                );
+              }}
+            </Collection>
+          </section>
+        )}
+        {page === "muscle-groups" && (
+          <section className="col-span-full">
+            <Collection
+              catalog
+              record={!!itemId}
+              title="Training priorities"
+              items={data.muscles
+                .filter((m) => !itemId || m.id === itemId)
+                .map((m) => ({
+                  id: m.id,
+                  href: `/muscle-groups/${m.id}`,
+                  name: m.name,
+                  pictures: [{ label: m.name, src: m.image }],
+                  detail:
+                    "Priority " +
+                    (priorities.find((p) => p.muscleId === m.id)?.priority ??
+                      0) +
+                    " / 5",
+                }))}
+              action={pencil}
+            >
+              {(m) =>
+                editing === m.id && (
+                  <form
+                    onSubmit={(event) =>
+                      submit(event, async (input) => {
+                        const json = priority.parse({
+                          muscleId: m.id,
+                          priority: Number(input.get("priority")),
+                        });
+                        optimisticPriority(json);
+                        await read(rest.priorities.$put({ json }), priority);
+                        await edit(null);
+                      })
+                    }
+                  >
+                    <label>
+                      Priority · 0 low to 5 high
+                      <input
+                        name="priority"
+                        min={0}
+                        max={5}
+                        type="number"
+                        defaultValue={
+                          priorities.find((p) => p.muscleId === m.id)
+                            ?.priority ?? 0
+                        }
+                        required
+                      />
+                    </label>
+                    {controls()}
+                  </form>
                 )
               }
-            >
-              <label>
-                Exercise name
-                <input name="name" required maxLength={100} />
-              </label>
-              <label>
-                Equipment type
-                <select name="machineTypeId" required>
-                  <option value="">Choose equipment</option>
-                  {data.machineTypes.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <fieldset>
-                <legend>Muscle groups</legend>
-                <div className="checks">
-                  {data.muscles.map((item) => (
-                    <label className="checkbox" key={item.id}>
-                      <input type="checkbox" name="muscle" value={item.id} />
-                      {item.name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <label className="checkbox">
-                <input type="checkbox" name="rotation" defaultChecked /> In
-                rotation
-              </label>
-              <Button
-                type="submit"
-                size="touch"
-                variant="outline"
-                disabled={busy || !data.machineTypes.length}
-              >
-                Add exercise
-              </Button>
-            </form>
-          </section>
-        )}{" "}
-        {page === "settings" && (
-          <section>
-            <h3>Muscle priorities</h3>
-            <div className="priority-list">
-              {data.muscles.map((item) => (
-                <label key={item.id}>
-                  {item.name}
-                  <select
-                    aria-label={`${item.name} priority`}
-                    disabled={busy}
-                    value={
-                      data.priorities.find((row) => row.muscleId === item.id)
-                        ?.priority ?? 0
-                    }
-                    onChange={(event) => {
-                      const value = Number(event.target.value);
-                      void run(() =>
-                        read(
-                          rest.priorities.$put({
-                            json: { muscleId: item.id, priority: value },
-                          }),
-                          priority,
-                        ),
-                      );
-                    }}
-                  >
-                    {[0, 1, 2, 3, 4, 5].map((number) => (
-                      <option key={number}>{number}</option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-            </div>
+            </Collection>
           </section>
         )}
         {page === "settings" && (

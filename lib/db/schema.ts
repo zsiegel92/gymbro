@@ -131,6 +131,12 @@ export const exercises = pgTable(
     userId: owner(),
     name: text().notNull(),
     machineTypeId: uuid("machine_type_id").notNull(),
+    minIntervalForRepeat: integer("min_interval_for_repeat")
+      .notNull()
+      .default(48),
+    numberPerSet: integer("number_per_set").notNull().default(7),
+    setsPerSession: integer("sets_per_session").notNull().default(3),
+    targetSetsBeforeLevelUp: integer("target_sets_before_level_up"),
     inRotation: boolean("in_rotation").notNull().default(true),
   },
   (t) => [
@@ -207,15 +213,27 @@ export const workoutSessions = pgTable(
   {
     id: id(),
     userId: owner(),
+    gymId: uuid("gym_id"),
+    finished: boolean().default(false).notNull(),
+    legacy: boolean().default(true),
     day: date().notNull(),
   },
-  (t) => [unique().on(t.userId, t.id), unique().on(t.userId, t.day)],
+  (t) => [
+    unique().on(t.userId, t.id),
+    unique().on(t.userId, t.day, t.legacy),
+    foreignKey({
+      name: "session_gym_fk",
+      columns: [t.userId, t.gymId],
+      foreignColumns: [gyms.userId, gyms.id],
+    }),
+  ],
 );
 export const workoutSets = pgTable(
   "workout_session_sets",
   {
     id: uuid().notNull(),
     userId: owner(),
+    machineId: uuid("machine_id"),
     sessionId: uuid("session_id").notNull(),
     exerciseId: uuid("exercise_id").notNull(),
     performance: jsonb().notNull(),

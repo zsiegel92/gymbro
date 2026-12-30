@@ -1,182 +1,267 @@
 "use client";
-
-import { Dumbbell, ListOrdered } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { finish } from "@/lib/actions";
 import { api, read } from "@/lib/api/client";
 import type { DashboardData } from "@/lib/api/client-schemas";
 import { type Performance, set, suggestedSet } from "@/lib/workouts/schemas";
+import { Collection, equipmentCard, movement } from "./collection";
+import { localDay } from "./sessions";
 import { SetEditor } from "./set-editor";
-
-function localDay() {
-  const date = new Date();
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
+import { Button } from "./ui/button";
 export function Dashboard({
   data,
+  sessionId,
   equipmentPath,
 }: {
   data: DashboardData;
+  sessionId: string;
   equipmentPath: string;
 }) {
+  const { setup, queue, history } = data;
+  const [zone, setZone] = useState("UTC");
+  useEffect(
+    () => setZone(Intl.DateTimeFormat().resolvedOptions().timeZone),
+    [],
+  );
   const router = useRouter();
-  const [refreshing, startTransition] = useTransition();
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [saving, setPending] = useState(false);
-  const pending = saving || refreshing;
-  const [requested, select] = useQueryState(
+  const [refreshing, transition] = useTransition();
+  const [saving, save] = useState(false);
+  const [saved, remember] = useState<{ id: string; exerciseId: string } | null>(
+    null,
+  );
+  const [notice, announce] = useState("");
+  const [error, fail] = useState("");
+  const [selected, choose] = useQueryState(
     "exercise",
-    parseAsString.withDefault("").withOptions({ history: "push" }),
+    parseAsString.withDefault(""),
   );
-  const selected = data.setup.exercises.some((item) => item.id === requested)
-    ? requested
-    : "";
+  const [placement, place] = useState("");
   const attempt = useRef<{ key: string; id: string } | null>(null);
-  const queued = data.queue[0];
-  const exercise = selected
-    ? data.setup.exercises.find((item) => item.id === selected)
-    : queued?.exercise;
-  const machine = data.setup.machineTypes.find(
-    (item) => item.id === exercise?.machineTypeId,
+  const lock = useRef(false);
+  const pending = saving || refreshing;
+  const next = queue.find(
+    (q) => !q.readyAt && q.completed < (q.exercise.setsPerSession ?? 3),
   );
-  const previous = data.history.find(
-    (item) => item.exerciseId === exercise?.id,
-  )?.performance;
+  const item = setup.exercises.find((e) => e.id === selected) ?? next?.exercise;
+  const type = setup.machineTypes.find((t) => t.id === item?.machineTypeId);
+  const machines = setup.machines.filter((m) => m.machineTypeId === type?.id);
+  const machine = machines.find((m) => m.id === placement) ?? machines[0];
+  const sets = history.filter((s) => s.exerciseId === item?.id);
+  const completed = sets.filter((s) => s.sessionId === sessionId).length;
   const baseline =
-    selected && machine
-      ? (data.queue.find((item) => item.exercise.id === selected)?.baseline ??
-        suggestedSet(machine.settings, previous))
-      : queued?.baseline;
-
-  async function log(exerciseId: string, performance: Performance) {
-    setPending(true);
-    setError("");
-    setNotice("");
+    type &&
+    suggestedSet(type.settings, sets[0]?.performance, item?.numberPerSet);
+  const cards = [
+    ...queue.map((q) => q.exercise),
+    ...setup.exercises.filter((e) => !e.inRotation),
+  ].map((e) => {
+    const q = queue.find((q) => q.exercise.id === e.id);
+    const card = movement(setup, e);
+    const status = !q
+      ? "Outside rotation"
+      : q.completed >= (e.setsPerSession ?? 3)
+        ? "Complete"
+        : q.readyAt
+          ? "Ready " +
+            new Date(q.readyAt).toLocaleString("en-US", {
+              timeZone: zone,
+              timeZoneName: "short",
+              weekday: "short",
+              hour: "numeric",
+              minute: "2-digit",
+            })
+          : q.completed
+            ? `${q.completed}/${e.setsPerSession ?? 3} sets`
+            : "Ready";
+    return {
+      ...card,
+      status,
+      muted: !!q?.readyAt || !q || q.completed >= (e.setsPerSession ?? 3),
+    };
+  });
+  async function log(performance: Performance) {
+    if (!item || !machine || lock.current) return;
+    lock.current = true;
+    save(true);
+    fail("");
+    announce("");
+    const input = {
+      exerciseId: item.id,
+      day: localDay(),
+      sessionId,
+      machineId: machine.id,
+      performance,
+    };
+    const key = JSON.stringify(input);
+    const id =
+      attempt.current?.key === key ? attempt.current.id : crypto.randomUUID();
+    attempt.current = { key, id };
     try {
-      const day = localDay();
-      const key = JSON.stringify({ exerciseId, performance, day });
-      const id =
-        attempt.current?.key === key ? attempt.current.id : crypto.randomUUID();
-      attempt.current = { key, id };
-      await read(
-        api.v1.workouts.sets.$post({
-          json: { id, exerciseId, performance, day },
-        }),
+      const row = await read(
+        api.v1.workouts.sets.$post({ json: { ...input, id } }),
         set,
       );
-      setNotice("Set recorded");
-      startTransition(() => router.refresh());
+      remember(row);
       attempt.current = null;
+      announce(
+        `${item.name} · ${completed + 1} ${completed ? "sets" : "set"} saved`,
+      );
+      if (completed + 1 >= (item.setsPerSession ?? 3)) void choose(null);
+      transition(() => router.refresh());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not record set");
+      fail(cause instanceof Error ? cause.message : "Could not record set");
     } finally {
-      setPending(false);
+      lock.current = false;
+      save(false);
     }
   }
-
   return (
-    <>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="workout-grid">
-        <section className="panel workout">
-          <div className="section-kicker">
-            <Dumbbell size={18} /> {selected ? "Manual set" : "Up next"}
-          </div>
-          {exercise && machine && baseline ? (
-            <>
-              <h2>{exercise.name}</h2>
-              <p>{machine.name}</p>
-              <SetEditor
-                key={`${exercise.id}:${JSON.stringify(baseline)}:${data.history[0]?.id ?? ""}`}
-                settings={machine.settings}
-                baseline={baseline}
-                progress={
-                  data.queue.find((item) => item.exercise.id === exercise.id)
-                    ?.progress ?? 0
-                }
-                pending={pending}
-                onDone={(performance) => {
-                  void log(exercise.id, performance);
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <h2>
-                {data.setup.exercises.length
-                  ? "Queue complete"
-                  : "Add your first exercise"}
-              </h2>
-              <p>
-                {data.setup.exercises.length
-                  ? "You can still choose an exercise to record another set."
-                  : "Set up equipment and add exercises to fill your queue."}
-              </p>
-              {!data.setup.exercises.length && (
-                <Link className="text-button" href={equipmentPath}>
-                  Set up equipment
-                </Link>
-              )}
-            </>
+    <div className="workout-grid">
+      <section className="panel workout">
+        <div className="flex items-center justify-between gap-2">
+          <strong>{selected ? "Your pick" : "Up next"}</strong>
+          {selected && (
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() => void choose(null)}
+            >
+              Follow queue
+            </Button>
           )}
-          <p role="status">{notice}</p>
-          {data.setup.exercises.length > 0 && (
-            <label className="mt-3">
-              Choose an exercise
-              <select
-                value={selected}
-                disabled={pending}
-                onChange={(event) => void select(event.target.value)}
-              >
-                <option value="">Follow the queue</option>
-                {data.setup.exercises.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </section>
-        <aside className="grid gap-3.5">
-          <section className="panel">
-            <h2 className="icon-heading">
-              <ListOrdered size={19} /> Queue
-            </h2>
-            {data.queue.length ? (
-              <ol className="queue-list">
-                {data.queue.slice(0, 8).map((item, index) => (
-                  <li key={item.exercise.id}>
-                    <span>{String(index + 1).padStart(2, "0")}</span>
-                    <button
-                      type="button"
-                      className="text-button"
-                      disabled={pending}
-                      onClick={() => void select(item.exercise.id)}
+        </div>
+        {item && type && baseline ? (
+          <>
+            <Collection
+              title={item.name}
+              items={[movement(setup, item)]}
+              hero
+            />
+            {machines.length > 1 && (
+              <details>
+                <summary>{machine?.name} · Change machine</summary>
+                <Collection
+                  title="Machines"
+                  items={machines.map((m) => ({
+                    ...equipmentCard(setup, type),
+                    id: m.id,
+                    href: `/machines/${m.id}`,
+                    name: m.name,
+                  }))}
+                  action={(m, close) => (
+                    <Button
+                      onClick={() => {
+                        place(m.id);
+                        close();
+                      }}
                     >
-                      {item.exercise.name}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p>No recovered exercises in rotation.</p>
+                      Use
+                    </Button>
+                  )}
+                />
+              </details>
             )}
-          </section>
-        </aside>
-      </div>
-    </>
+            <strong aria-live="polite">
+              {completed +
+                Number(
+                  saving ||
+                    (saved?.exerciseId === item.id &&
+                      !history.some((s) => s.id === saved.id)),
+                )}{" "}
+              / {item.setsPerSession ?? 3} sets this workout
+            </strong>
+            <SetEditor
+              key={`${item.id}:${completed}`}
+              settings={type.settings}
+              baseline={baseline}
+              sets={sets}
+              target={
+                item.targetSetsBeforeLevelUp ?? 3 * (item.setsPerSession ?? 3)
+              }
+              pending={pending}
+              onDone={log}
+            />
+          </>
+        ) : (
+          <>
+            <h2>{cards.length ? "Queue complete" : "No exercises here yet"}</h2>
+            {cards.length ? (
+              <p>
+                Pick another movement from the rotation or finish your workout.
+              </p>
+            ) : (
+              <p>
+                <Link href={equipmentPath} className="text-button">
+                  Configure equipment
+                </Link>{" "}
+                or{" "}
+                <Link href="/exercises" className="text-button">
+                  add an exercise
+                </Link>
+                .
+              </p>
+            )}
+          </>
+        )}
+        <p role="status">{notice}</p>
+        {error && <p role="alert">{error}</p>}
+        <Button
+          variant="outline"
+          size="touch"
+          disabled={pending}
+          onClick={() =>
+            transition(async () => {
+              try {
+                await finish(sessionId);
+                router.refresh();
+              } catch {
+                fail("Could not finish workout");
+              }
+            })
+          }
+        >
+          Finish workout
+        </Button>
+      </section>
+      <aside className="panel min-w-0">
+        <Link className="text-button" href="/muscle-groups">
+          Muscle priorities →
+        </Link>
+        <div className="my-3 flex flex-wrap gap-2">
+          {setup.priorities
+            .filter((p) => p.priority > 0)
+            .sort((a, b) => b.priority - a.priority)
+            .map((p) => (
+              <span
+                className="rounded-full bg-muted px-3 py-1 text-sm"
+                key={p.muscleId}
+              >
+                {setup.muscles.find((m) => m.id === p.muscleId)?.name} ·{" "}
+                {p.priority}
+              </span>
+            ))}
+        </div>
+        <Collection
+          title="Rotation"
+          items={cards}
+          action={(card, close) => (
+            <Button
+              disabled={pending}
+              size="touch"
+              variant={item?.id === card.id ? "default" : "outline"}
+              onClick={() => {
+                void choose(card.id);
+                close();
+              }}
+            >
+              {item?.id === card.id ? "Current" : "Choose"}
+            </Button>
+          )}
+        />
+      </aside>
+    </div>
   );
 }
