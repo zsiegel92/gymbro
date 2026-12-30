@@ -228,6 +228,32 @@ export const workoutSessions = pgTable(
     }),
   ],
 );
+export const workoutExercises = pgTable(
+  "workout_session_exercises",
+  {
+    userId: owner(),
+    sessionId: uuid("session_id").notNull(),
+    exerciseId: uuid("exercise_id").notNull(),
+    position: integer().notNull(),
+    targetSets: integer("target_sets"),
+    targetWeight: doublePrecision("target_weight"),
+    notes: text(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.sessionId, t.exerciseId] }),
+    unique().on(t.userId, t.sessionId, t.position),
+    foreignKey({
+      name: "workout_exercises_session_fk",
+      columns: [t.userId, t.sessionId],
+      foreignColumns: [workoutSessions.userId, workoutSessions.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workout_exercises_exercise_fk",
+      columns: [t.userId, t.exerciseId],
+      foreignColumns: [exercises.userId, exercises.id],
+    }),
+  ],
+);
 export const workoutSets = pgTable(
   "workout_session_sets",
   {

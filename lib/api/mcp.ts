@@ -23,7 +23,12 @@ import {
   priority,
 } from "../gym/schemas";
 import * as workouts from "../workouts/queries";
-import { logInput, startInput } from "../workouts/schemas";
+import {
+  logInput,
+  sessionInput,
+  startInput,
+  workoutPlan,
+} from "../workouts/schemas";
 import { failure } from "./http";
 
 type ToolHandler<Schema extends z.ZodObject> = (
@@ -172,7 +177,7 @@ export function trainingTools(userId: string) {
   tool(
     "workout_queue",
     "Workout queue",
-    "Find recovered exercises and suggested sets",
+    "Find recovered exercises and suggested sets. To queue a custom workout, call workout_start with exercises or workout_set_plan for an existing workout.",
     empty,
     () => workouts.getQueue(userId),
     true,
@@ -285,7 +290,7 @@ export function trainingTools(userId: string) {
   tool(
     "workout_start",
     "Start workout",
-    "Start at a gym on the local calendar day",
+    "Create a workout at a gym on the local calendar day. Pass exercises in workout order to queue them before any sets are done. Get exercise and gym IDs from gym_setup. Set targetSets and targetWeight when known; omit unknown targets. Use notes for cues such as per-hand weight.",
     startInput,
     (i) => workouts.startVisit(userId, i),
   );
@@ -297,20 +302,35 @@ export function trainingTools(userId: string) {
     () => workouts.visits(userId),
     true,
   );
-  const session = z.object({ sessionId: id });
+  tool(
+    "workout_plan",
+    "Read workout plan",
+    "Read the exercises and targets saved for a workout, even if no sets have been logged.",
+    sessionInput,
+    (i) => workouts.getWorkoutPlan(userId, i.sessionId),
+    true,
+  );
+  tool(
+    "workout_set_plan",
+    "Save workout plan",
+    "Replace the full ordered exercise plan of an active workout without recording sets or changing rotation. To add exercises while keeping existing ones, read workout_plan and include its exercises in the new list. An empty list restores the automatic queue.",
+    sessionInput.extend(workoutPlan.shape),
+    ({ sessionId, exercises }) =>
+      workouts.saveWorkoutPlan(userId, sessionId, { exercises }),
+  );
   tool(
     "workout_rotation",
     "Workout rotation",
-    "List available exercises with recovery, session counts and level progress",
-    session,
+    "List the saved plan or automatic rotation for a workout, with completed set counts and suggested sets.",
+    sessionInput,
     (i) => workouts.rotation(userId, i.sessionId),
     true,
   );
   tool(
     "workout_finish",
     "Finish workout",
-    "Close a workout to further sets",
-    session,
+    "Close a workout to further sets and plan edits",
+    sessionInput,
     (i) => workouts.finishVisit(userId, i.sessionId),
   );
   return server;

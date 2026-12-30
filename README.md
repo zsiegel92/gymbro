@@ -30,6 +30,8 @@ The queue excludes exercises outside rotation and waits 48 hours after a set tha
 
 Start a workout at a gym or resume an unfinished one from **In progress**. Use `GET /api/v1/workouts/sessions` or `workout_sessions` to find an active workout. To start one, send `gymId` and local `day` to `POST /api/v1/workouts/sessions` or `workout_start`. Use the returned ID as `sessionId` for every set. Sending a date alone cannot start a session through the set logger.
 
+Pass an ordered `exercises` list when creating a workout to save a custom queue. Each item takes an `exerciseId` and optional `targetSets`, `targetWeight`, and `notes`. Open the workout from **In progress** to follow the plan. Use `workout_plan` and `workout_set_plan` to read and replace an existing plan, or use GET and PUT at `/api/v1/workouts/sessions/{sessionId}/plan`. An empty list restores the automatic queue.
+
 Suggestions start from the last set. Qualifying sets in the past 30 days at or above both targets count toward **Increment up**. The default threshold is three times the planned sets per workout. Drag the center control or use the arrow buttons. Use the same weight unit consistently when defining equipment and recording sets. Cardio tracks seconds and meters.
 
 Drizzle Kit is patched to read composite constraints in column order and preserve empty-array defaults.

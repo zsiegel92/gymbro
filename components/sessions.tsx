@@ -4,7 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { start } from "@/lib/actions";
 import type { Setup } from "@/lib/gym/schemas";
-import type { Visit, WorkoutSet } from "@/lib/workouts/schemas";
+import type {
+  PlannedExercise,
+  Visit,
+  WorkoutSet,
+} from "@/lib/workouts/schemas";
 import { Collection, equipmentCard, movement } from "./collection";
 import { Button } from "./ui/button";
 
@@ -42,6 +46,7 @@ export function Sessions({
   home,
   startGym,
   selected,
+  plan,
 }: {
   data: Setup;
   sessions: Visit[];
@@ -49,6 +54,7 @@ export function Sessions({
   home: boolean;
   startGym?: string | undefined;
   selected?: string | undefined;
+  plan: PlannedExercise[];
 }) {
   const [point, showPoint] = useState<WorkoutSet | null>(null);
   const router = useRouter();
@@ -213,6 +219,24 @@ export function Sessions({
           ))}
         </div>
       </section>
+      {plan.length > 0 && (
+        <section className="panel">
+          <h2>Workout plan</h2>
+          <ol className="list-decimal space-y-2 pl-5">
+            {plan.map(({ exerciseId, targetSets, targetWeight, notes }) => {
+              const exercise = data.exercises.find((e) => e.id === exerciseId);
+              const goal = targetSets ?? exercise?.setsPerSession ?? 3;
+              return (
+                <li key={exerciseId}>
+                  {exercise?.name} · {goal} sets
+                  {targetWeight != null && ` · Target weight ${targetWeight}`}
+                  {notes && ` · ${notes}`}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
       {!home && (
         <section className="panel">
           <div className="mb-3 flex gap-2">

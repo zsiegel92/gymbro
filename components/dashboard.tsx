@@ -14,10 +14,12 @@ import { Button } from "./ui/button";
 export function Dashboard({
   data,
   sessionId,
+  hasPlan,
   equipmentPath,
 }: {
   data: DashboardData;
   sessionId: string;
+  hasPlan: boolean;
   equipmentPath: string;
 }) {
   const { setup, queue, history } = data;
@@ -43,7 +45,9 @@ export function Dashboard({
   const lock = useRef(false);
   const pending = saving || refreshing;
   const next = queue.find(
-    (q) => !q.readyAt && q.completed < (q.exercise.setsPerSession ?? 3),
+    (q) =>
+      !q.readyAt &&
+      q.completed < (q.planned?.targetSets ?? q.exercise.setsPerSession ?? 3),
   );
   const item = setup.exercises.find((e) => e.id === selected) ?? next?.exercise;
   const type = setup.machineTypes.find((t) => t.id === item?.machineTypeId);
@@ -51,18 +55,26 @@ export function Dashboard({
   const machine = machines.find((m) => m.id === placement) ?? machines[0];
   const sets = history.filter((s) => s.exerciseId === item?.id);
   const completed = sets.filter((s) => s.sessionId === sessionId).length;
+  const current = queue.find((q) => q.exercise.id === item?.id);
+  const planned = current?.planned;
+  const targetSets = planned?.targetSets ?? item?.setsPerSession ?? 3;
   const baseline =
-    type &&
-    suggestedSet(type.settings, sets[0]?.performance, item?.numberPerSet);
+    current?.baseline ??
+    (type &&
+      suggestedSet(type.settings, sets[0]?.performance, item?.numberPerSet));
+  const queued = new Map(queue.map((q) => [q.exercise.id, q]));
   const cards = [
     ...queue.map((q) => q.exercise),
-    ...setup.exercises.filter((e) => !e.inRotation),
+    ...setup.exercises.filter((e) => !queued.has(e.id)),
   ].map((e) => {
-    const q = queue.find((q) => q.exercise.id === e.id);
+    const q = queued.get(e.id);
+    const goal = q?.planned?.targetSets ?? e.setsPerSession ?? 3;
     const card = movement(setup, e);
     const status = !q
-      ? "Outside rotation"
-      : q.completed >= (e.setsPerSession ?? 3)
+      ? hasPlan
+        ? "Outside plan"
+        : "Outside rotation"
+      : q.completed >= goal
         ? "Complete"
         : q.readyAt
           ? "Ready " +
@@ -74,12 +86,14 @@ export function Dashboard({
               minute: "2-digit",
             })
           : q.completed
-            ? `${q.completed}/${e.setsPerSession ?? 3} sets`
-            : "Ready";
+            ? `${q.completed}/${goal} sets`
+            : q.planned
+              ? `${goal} planned sets`
+              : "Ready";
     return {
       ...card,
       status,
-      muted: !!q?.readyAt || !q || q.completed >= (e.setsPerSession ?? 3),
+      muted: !!q?.readyAt || !q || q.completed >= goal,
     };
   });
   async function log(performance: Performance) {
@@ -109,7 +123,7 @@ export function Dashboard({
       announce(
         `${item.name} · ${completed + 1} ${completed ? "sets" : "set"} saved`,
       );
-      if (completed + 1 >= (item.setsPerSession ?? 3)) void choose(null);
+      if (completed + 1 >= targetSets) void choose(null);
       transition(() => router.refresh());
     } catch (cause) {
       fail(cause instanceof Error ? cause.message : "Could not record set");
@@ -171,10 +185,14 @@ export function Dashboard({
                     (saved?.exerciseId === item.id &&
                       !history.some((s) => s.id === saved.id)),
                 )}{" "}
-              / {item.setsPerSession ?? 3} sets this workout
+              / {targetSets} sets this workout
             </strong>
+            {planned?.targetWeight != null && (
+              <p>Target weight · {planned.targetWeight}</p>
+            )}
+            {planned?.notes && <p>{planned.notes}</p>}
             <SetEditor
-              key={`${item.id}:${completed}`}
+              key={`${item.id}:${completed}:${planned?.targetWeight ?? ""}`}
               settings={type.settings}
               baseline={baseline}
               sets={sets}
@@ -189,9 +207,7 @@ export function Dashboard({
           <>
             <h2>{cards.length ? "Queue complete" : "No exercises here yet"}</h2>
             {cards.length ? (
-              <p>
-                Pick another movement from the rotation or finish your workout.
-              </p>
+              <p>Pick another exercise or finish your workout.</p>
             ) : (
               <p>
                 <Link href={equipmentPath} className="text-button">
@@ -245,7 +261,7 @@ export function Dashboard({
             ))}
         </div>
         <Collection
-          title="Rotation"
+          title={hasPlan ? "Workout plan" : "Rotation"}
           items={cards}
           action={(card, close) => (
             <Button

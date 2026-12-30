@@ -4,16 +4,21 @@ import {
   finishVisit,
   getHistory,
   getQueue,
+  getWorkoutPlan,
   recordSet,
+  saveWorkoutPlan,
   startVisit,
   visits,
 } from "../workouts/queries";
 import {
   logInput,
+  plannedVisit,
   queueItem,
+  sessionInput,
   set,
   startInput,
   visit,
+  workoutPlan,
 } from "../workouts/schemas";
 import { body, router, success } from "./http";
 
@@ -34,12 +39,46 @@ export const workoutRoutes = router()
       method: "post",
       path: "/sessions",
       tags,
-      summary: "Start a workout at a gym",
+      summary: "Create a workout at a gym with an optional exercise plan",
       request: body(startInput),
-      responses: success(visit),
+      responses: success(plannedVisit),
     }),
     async (c) =>
       c.json(await startVisit(c.var.userId, c.req.valid("json")), 200),
+  )
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/sessions/{sessionId}/plan",
+      tags,
+      summary: "Read a workout's exercise plan",
+      request: { params: sessionInput },
+      responses: success(plannedVisit),
+    }),
+    async (c) =>
+      c.json(
+        await getWorkoutPlan(c.var.userId, c.req.valid("param").sessionId),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "put",
+      path: "/sessions/{sessionId}/plan",
+      tags,
+      summary: "Replace an active workout's ordered exercise plan",
+      request: { ...body(workoutPlan), params: sessionInput },
+      responses: success(plannedVisit),
+    }),
+    async (c) =>
+      c.json(
+        await saveWorkoutPlan(
+          c.var.userId,
+          c.req.valid("param").sessionId,
+          c.req.valid("json"),
+        ),
+        200,
+      ),
   )
   .openapi(
     createRoute({

@@ -7,7 +7,7 @@ import { GymSetup } from "@/components/gym-setup";
 import { Sessions } from "@/components/sessions";
 import { trainingPerson } from "@/lib/auth/page-access";
 import { getSetup } from "@/lib/gym/queries";
-import { getHistory, visits } from "@/lib/workouts/queries";
+import { getHistory, getWorkoutPlan, visits } from "@/lib/workouts/queries";
 import { buildQueue } from "@/lib/workouts/queue";
 
 export const gymSections = z.enum(["workout", "equipment", "exercises"]);
@@ -53,6 +53,9 @@ export async function TrainingPage({
   const session = sessions.find((s) => s.id === workoutId);
   if (workoutId && !session) notFound();
   if (session) gymId = session.gymId;
+  const plan = session
+    ? (await getWorkoutPlan(person.id, session.id)).exercises
+    : [];
 
   const gym = setup.gyms.find((item) => item.id === gymId);
   if (gymId && !gym) notFound();
@@ -100,12 +103,17 @@ export async function TrainingPage({
         <Dashboard
           data={{
             setup: scoped,
-            queue: buildQueue(setup, history, Date.now(), session.id).filter(
-              (q) => typeIds.has(q.machineType.id),
-            ),
+            queue: buildQueue(
+              setup,
+              history,
+              Date.now(),
+              session.id,
+              plan,
+            ).filter((q) => typeIds.has(q.machineType.id)),
             history,
           }}
           sessionId={session.id}
+          hasPlan={plan.length > 0}
           equipmentPath={`/gym/${gym.id}`}
         />
       ) : training ? (
@@ -115,6 +123,7 @@ export async function TrainingPage({
           history={history}
           startGym={gymId}
           selected={workoutId}
+          plan={plan}
           home={section === "workout" && !session}
         />
       ) : gym && section === "equipment" ? (

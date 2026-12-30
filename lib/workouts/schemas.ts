@@ -31,7 +31,37 @@ export const visit = z.object({
   finished: z.boolean(),
 });
 export type Visit = z.infer<typeof visit>;
-export const startInput = visit.pick({ day: true, gymId: true });
+export const sessionInput = z.object({ sessionId: visit.shape.id });
+export const plannedExercise = z.object({
+  exerciseId: exercise.shape.id,
+  targetSets: exercise.shape.setsPerSession.nullish(),
+  targetWeight: weight
+    .nullish()
+    .describe("Planned weight in the gym's units. Omit if undecided."),
+  notes: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .nullish()
+    .describe("Optional cues, such as weight per hand."),
+});
+export type PlannedExercise = z.infer<typeof plannedExercise>;
+const plan = plannedExercise
+  .array()
+  .max(100)
+  .refine(
+    (items) =>
+      new Set(items.map((item) => item.exerciseId)).size === items.length,
+    "Each exercise can appear only once in the workout plan",
+  );
+export const workoutPlan = z.object({ exercises: plan });
+export type WorkoutPlan = z.infer<typeof workoutPlan>;
+export const plannedVisit = visit.extend(workoutPlan.shape);
+export type PlannedVisit = z.infer<typeof plannedVisit>;
+export const startInput = visit.pick({ day: true, gymId: true }).extend({
+  exercises: plan.optional(),
+});
 export type StartInput = z.infer<typeof startInput>;
 export const logInput = z.object({
   id,
@@ -50,7 +80,9 @@ export const queueItem = z.object({
   progress: z.int().nonnegative(),
   completed: z.int().nonnegative(),
   readyAt: z.iso.datetime().nullable(),
+  planned: plannedExercise.optional(),
 });
+export type QueueItem = z.infer<typeof queueItem>;
 export type WorkoutSet = z.infer<typeof set>;
 export type WorkoutSetInput = z.infer<typeof logInput>;
 export type Performance = WorkoutSet["performance"];

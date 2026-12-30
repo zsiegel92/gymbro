@@ -121,6 +121,48 @@ test("a visit keeps its partially completed exercise and marks overlapping movem
   assert.equal(other?.completed, 0);
   assert.ok(other?.readyAt);
 });
+
+test("a workout plan keeps its order, targets and exercises before any sets are logged", () => {
+  const sessionId = randomUUID();
+  const plan = [
+    {
+      exerciseId: carry.id,
+      targetSets: 2,
+      targetWeight: 35,
+      notes: "Per hand",
+    },
+    { exerciseId: press.id, targetWeight: null },
+    { exerciseId: row.id, targetWeight: 30 },
+  ];
+  const history = [{ ...logged(1), exerciseId: carry.id }];
+  const queue = buildQueue(setup, history, now, sessionId, plan);
+  assert.deepEqual(
+    queue.map((item) => item.planned),
+    plan,
+  );
+  assert.deepEqual(
+    queue.map((item) => item.completed),
+    [0, 0, 0],
+  );
+  assert.deepEqual(
+    queue.map((item) => item.readyAt),
+    [null, null, null],
+  );
+  assert.deepEqual(
+    queue.map((item) => item.baseline),
+    [
+      { kind: "strength", weight: 35, reps: 8 },
+      { kind: "strength", weight: 10, reps: 7 },
+      { kind: "strength", weight: 10, reps: 7 },
+    ],
+  );
+  const loggedSet = { ...logged(0, { sessionId }), exerciseId: carry.id };
+  assert.equal(
+    buildQueue(setup, [...history, loggedSet], now, sessionId, plan)[0]
+      ?.completed,
+    1,
+  );
+});
 test("repeat hours and starting reps are exercise-specific", () => {
   const custom = {
     ...setup,

@@ -1,7 +1,8 @@
 import { z } from "zod";
-import type { Setup } from "../gym/schemas";
+import { type Setup, weights } from "../gym/schemas";
 import {
   type Performance,
+  type PlannedExercise,
   queueItem,
   suggestedSet,
   type WorkoutSet,
@@ -16,6 +17,7 @@ export function buildQueue(
   history: WorkoutSet[],
   now: number,
   sessionId?: string,
+  plan: PlannedExercise[] = [],
 ) {
   const types = new Map(
     setup.machineTypes.map((machine) => [machine.id, machine]),
@@ -41,7 +43,9 @@ export function buildQueue(
 
   const candidates = setup.exercises.flatMap((exercise) => {
     const machineType = types.get(exercise.machineTypeId);
-    if (!exercise.inRotation || !machineType) return [];
+    const planned = plan.find((item) => item.exerciseId === exercise.id);
+    if (!machineType || (plan.length ? !planned : !exercise.inRotation))
+      return [];
     const sets = (byExercise.get(exercise.id) ?? []).sort(
       (a, b) =>
         b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
@@ -65,7 +69,9 @@ export function buildQueue(
         ? lastTrained + recovery
         : 0;
     const readyAt =
-      until > now && !completed ? new Date(until).toISOString() : null;
+      until > now && !completed && !planned
+        ? new Date(until).toISOString()
+        : null;
     if (!sessionId && readyAt) return [];
 
     const baseline = suggestedSet(
@@ -73,6 +79,13 @@ export function buildQueue(
       last?.performance,
       exercise.numberPerSet,
     );
+    if (
+      baseline.kind === "strength" &&
+      planned?.targetWeight != null &&
+      weights(machineType.settings).includes(planned.targetWeight)
+    ) {
+      baseline.weight = planned.targetWeight;
+    }
     return [
       {
         exercise,
@@ -81,6 +94,7 @@ export function buildQueue(
         progress: matchingSets(sets, baseline, now),
         completed,
         readyAt,
+        planned,
         score: Math.max(
           0,
           ...exercise.muscleIds.map((id) => priority.get(id) ?? 0),
@@ -90,6 +104,12 @@ export function buildQueue(
     ];
   });
 
+  if (plan.length) {
+    const items = new Map(candidates.map((item) => [item.exercise.id, item]));
+    return queueItem
+      .array()
+      .parse(plan.flatMap(({ exerciseId }) => items.get(exerciseId) ?? []));
+  }
   candidates.sort(
     (a, b) =>
       Number(a.completed >= (a.exercise.setsPerSession ?? 3) || !!a.readyAt) -
