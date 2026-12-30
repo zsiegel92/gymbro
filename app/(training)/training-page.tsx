@@ -4,7 +4,9 @@ import { z } from "zod";
 import { Dashboard } from "@/components/dashboard";
 import { GymInventory } from "@/components/gym-inventory";
 import { GymSetup } from "@/components/gym-setup";
+import { ManageWorkout } from "@/components/manage-workout";
 import { Sessions } from "@/components/sessions";
+import { WorkoutPlanEditor } from "@/components/workout-plan-editor";
 import { trainingPerson } from "@/lib/auth/page-access";
 import { getSetup } from "@/lib/gym/queries";
 import { getHistory, getWorkoutPlan, visits } from "@/lib/workouts/queries";
@@ -98,6 +100,22 @@ export async function TrainingPage({
             </Link>
           ))}
         </nav>
+      )}
+      {session && (
+        <ManageWorkout
+          session={session}
+          sets={history.filter((row) => row.sessionId === session.id)}
+          exercises={setup.exercises}
+        >
+          {!session.finished && (
+            <WorkoutPlanEditor
+              sessionId={session.id}
+              plan={plan}
+              exercises={setup.exercises}
+              available={scoped.exercises}
+            />
+          )}
+        </ManageWorkout>
       )}
       {session && !session.finished && gym ? (
         <Dashboard

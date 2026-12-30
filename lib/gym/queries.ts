@@ -1,6 +1,6 @@
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ApiError } from "../api/error";
+import { ApiError, foreignKeyConflict } from "../api/error";
 import { db } from "../db/db";
 import {
   exerciseMuscles,
@@ -19,10 +19,12 @@ import {
   type ExerciseRotation,
   exercise,
   exerciseRow,
+  type Gym,
   type GymInput,
   gym,
   id,
   type MachineInput,
+  type MachineLabel,
   type MachineTypeInput,
   type MuscleGroup,
   type MusclePriority,
@@ -32,9 +34,11 @@ import {
   muscleId,
   type PhotoInput,
   type PhotoRef,
+  type PhotoUpdate,
   photo,
   photoLimit,
   priority,
+  recordId,
   setup,
 } from "./schemas";
 
@@ -156,6 +160,32 @@ export async function createGym(userId: string, input: GymInput) {
   return gym.parse(row);
 }
 
+export async function editGym(userId: string, { id: gymId, name }: Gym) {
+  const [row] = await db
+    .update(gyms)
+    .set({ name })
+    .where(and(eq(gyms.userId, userId), eq(gyms.id, gymId)))
+    .returning();
+  if (!row) throw new ApiError(404, "Gym not found");
+  return gym.parse(row);
+}
+
+export async function deleteGym(userId: string, gymId: string) {
+  try {
+    const [row] = await db
+      .delete(gyms)
+      .where(and(eq(gyms.userId, userId), eq(gyms.id, gymId)))
+      .returning({ id: gyms.id });
+    if (!row) throw new ApiError(404, "Gym not found");
+    return recordId.parse(row);
+  } catch (error) {
+    foreignKeyConflict(
+      error,
+      "This gym still has workouts. Delete those workouts before deleting the gym.",
+    );
+  }
+}
+
 export async function createMachineType(
   userId: string,
   input: MachineTypeInput,
@@ -219,6 +249,13 @@ export async function savePriority(userId: string, input: MusclePriority) {
     })
     .returning();
   return priority.parse(row);
+}
+
+export async function resetPriority(userId: string, key: string) {
+  await db
+    .delete(priorities)
+    .where(and(eq(priorities.userId, userId), eq(priorities.muscleId, key)));
+  return priority.parse({ muscleId: key, priority: 0 });
 }
 
 export async function addPhoto(
@@ -307,6 +344,35 @@ export async function editType(
   if (!row) throw new ApiError(404, "Equipment not found");
   return machineType.parse(row);
 }
+
+export async function deleteExercise(userId: string, exerciseId: string) {
+  try {
+    const [row] = await db
+      .delete(exercises)
+      .where(and(eq(exercises.userId, userId), eq(exercises.id, exerciseId)))
+      .returning({ id: exercises.id });
+    if (!row) throw new ApiError(404, "Exercise not found");
+    return recordId.parse(row);
+  } catch (error) {
+    foreignKeyConflict(
+      error,
+      "This exercise is still in a workout plan or logged set. You can pause it to keep its history.",
+    );
+  }
+}
+
+export async function editMachine(
+  userId: string,
+  { id: machineId, name }: MachineLabel,
+) {
+  const [row] = await db
+    .update(machines)
+    .set({ name })
+    .where(and(eq(machines.userId, userId), eq(machines.id, machineId)))
+    .returning();
+  if (!row) throw new ApiError(404, "Machine not found");
+  return machine.parse(row);
+}
 export async function removeMachine(userId: string, machineId: string) {
   const [row] = await db
     .delete(machines)
@@ -331,7 +397,27 @@ export async function removePhoto(
     )
     .returning({ id: table.id });
   if (!row) throw new ApiError(404, "Photo not found");
-  return z.object({ id }).parse(row);
+  return recordId.parse(row);
+}
+
+export async function replacePhoto(
+  userId: string,
+  { kind, parentId, id: photoId, source }: PhotoUpdate,
+) {
+  const table = kind === "machine-type" ? machineTypePhotos : exercisePhotos;
+  const [row] = await db
+    .update(table)
+    .set({ source: await normalizePhoto(source) })
+    .where(
+      and(
+        eq(table.userId, userId),
+        eq(table.parentId, parentId),
+        eq(table.id, photoId),
+      ),
+    )
+    .returning({ id: table.id });
+  if (!row) throw new ApiError(404, "Photo not found");
+  return recordId.parse(row);
 }
 export async function imageData(
   userId: string,
@@ -359,16 +445,11 @@ export async function deleteMachineType(userId: string, typeId: string) {
       .where(and(eq(machineTypes.userId, userId), eq(machineTypes.id, typeId)))
       .returning({ id: machineTypes.id });
     if (!row) throw new ApiError(404, "Machine type not found");
-    return z.object({ id }).parse(row);
+    return recordId.parse(row);
   } catch (error) {
-    if (
-      error instanceof Error &&
-      z.object({ code: z.literal("23503") }).safeParse(error.cause).success
-    )
-      throw new ApiError(
-        409,
-        "This type is still used by a machine or exercise",
-      );
-    throw error;
+    foreignKeyConflict(
+      error,
+      "This type is still used by a machine or exercise",
+    );
   }
 }

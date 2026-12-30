@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const id = z.uuid();
+export const recordId = z.object({ id });
+export type RecordId = z.infer<typeof recordId>;
 export const name = z.string().trim().min(1).max(100);
 export const muscleId = z.string().regex(/^[a-z-]{1,40}$/);
 export const weight = z.number().min(0).max(10000).multipleOf(0.01);
@@ -33,10 +35,12 @@ export const settings = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("cardio") }),
   z.object({ kind: z.literal("timed") }),
 ]);
-const namedEntity = z.object({ id, name });
+const namedEntity = recordId.extend({ name });
 export const gym = namedEntity;
 export const machineType = namedEntity.extend({ settings });
 export const machine = namedEntity.extend({ gymId: id, machineTypeId: id });
+export const machineLabel = machine.pick({ id: true, name: true });
+export type MachineLabel = z.infer<typeof machineLabel>;
 export const exercise = namedEntity.extend({
   machineTypeId: id,
   minIntervalForRepeat: z
@@ -74,6 +78,7 @@ export const priority = z.object({
   muscleId,
   priority: z.number().int().min(0).max(5),
 });
+export const priorityKey = priority.pick({ muscleId: true });
 export const photoKey = z.object({
   id,
   parentId: id,
@@ -103,6 +108,10 @@ export const photoInput = photo
   .omit({ id: true })
   .extend({ kind: z.enum(["machine-type", "exercise"]) });
 export const photoRef = photoInput.pick({ kind: true, parentId: true });
+export const photoUpdate = photoKey.extend(
+  photoInput.pick({ source: true }).shape,
+);
+export type PhotoUpdate = z.infer<typeof photoUpdate>;
 
 export type Setup = z.infer<typeof setup>;
 export type Gym = z.infer<typeof gym>;

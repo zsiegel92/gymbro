@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, Pencil } from "lucide-react";
+import { KeyRound, Pencil, RotateCcw } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,7 @@ import {
   useState,
 } from "react";
 import { z } from "zod";
-import { deleteType, saveExercise, saveType } from "@/lib/actions";
+import { saveExercise, saveType } from "@/lib/actions";
 import { api, read } from "@/lib/api/client";
 import { tokenResult } from "@/lib/api/client-schemas";
 import {
@@ -24,6 +24,7 @@ import {
   machineType,
   machineTypeInput,
   priority,
+  recordId,
   type Setup,
 } from "@/lib/gym/schemas";
 import {
@@ -35,6 +36,7 @@ import {
 } from "./collection";
 import { Photos } from "./photos";
 import { Button } from "./ui/button";
+import { ConfirmAction } from "./ui/confirm-action";
 
 const ok = z.object({ ok: z.literal(true) });
 const rest = api.v1.gym;
@@ -162,7 +164,7 @@ export function GymSetup({
           );
         }}
       >
-        <Pencil />
+        <Pencil aria-hidden="true" /> Edit
       </Button>
     );
   }
@@ -186,6 +188,11 @@ export function GymSetup({
   const [busy, setBusy] = useState(false);
   const [token, setToken] = useState("");
   const [notice, setNotice] = useState("");
+  async function afterDelete(path: string) {
+    if (itemId) router.replace(path);
+    else await edit(null);
+    router.refresh();
+  }
   async function run(action: () => Promise<unknown>, reload = true) {
     setBusy(true);
     setError("");
@@ -494,28 +501,23 @@ export function GymSetup({
                         before deleting it.
                       </small>
                     ) : (
-                      <Button
-                        type="button"
-                        variant="destructive"
+                      <ConfirmAction
+                        label="Delete machine type"
+                        title={`Delete ${t.name}?`}
                         disabled={busy}
-                        onClick={() => {
-                          if (
-                            confirm(
-                              `Delete ${t.name} and its photos from your catalog?`,
-                            )
-                          )
-                            void run(async () => {
-                              await deleteType(t.id);
-                              if (itemId) {
-                                router.replace("/equipment");
-                                return;
-                              }
-                              await edit(null);
-                            });
+                        action={async () => {
+                          await read(
+                            rest["machine-types"][":id"].$delete({
+                              param: { id: t.id },
+                            }),
+                            recordId,
+                          );
+                          await afterDelete("/equipment");
                         }}
                       >
-                        Delete machine type
-                      </Button>
+                        The machine type and its photos will be permanently
+                        deleted.
+                      </ConfirmAction>
                     )}
                   </form>
                 );
@@ -619,6 +621,24 @@ export function GymSetup({
                       target={{ kind: "exercise", parentId: item.id }}
                     />
                     {controls()}
+                    <ConfirmAction
+                      label="Delete exercise"
+                      title={`Delete ${item.name}?`}
+                      disabled={busy}
+                      action={async () => {
+                        await read(
+                          rest.exercises[":id"].$delete({
+                            param: { id: item.id },
+                          }),
+                          recordId,
+                        );
+                        await afterDelete("/exercises");
+                      }}
+                    >
+                      This removes the exercise, its photos and muscle links. If
+                      it is in a workout plan or logged set, you can pause its
+                      rotation instead.
+                    </ConfirmAction>
                   </form>
                 );
               }}
@@ -676,6 +696,26 @@ export function GymSetup({
                       />
                     </label>
                     {controls()}
+                    {priorities.some((p) => p.muscleId === m.id) && (
+                      <ConfirmAction
+                        label="Reset priority"
+                        title={`Reset ${m.name} priority?`}
+                        icon={RotateCcw}
+                        disabled={busy}
+                        action={async () => {
+                          await read(
+                            rest.priorities[":muscleId"].$delete({
+                              param: { muscleId: m.id },
+                            }),
+                            priority,
+                          );
+                          await edit(null);
+                          router.refresh();
+                        }}
+                      >
+                        This returns the priority to zero.
+                      </ConfirmAction>
+                    )}
                   </form>
                 )
               }
@@ -709,20 +749,19 @@ export function GymSetup({
               >
                 Create token
               </Button>
-              <button
-                className="text-button"
+              <ConfirmAction
+                label="Revoke token"
+                title="Revoke your access token?"
+                icon={KeyRound}
                 disabled={busy}
-                type="button"
-                onClick={() => {
-                  void run(async () => {
-                    await read(api.frontend.token.$delete(), ok);
-                    setToken("");
-                    setNotice("Access token revoked");
-                  }, false);
+                action={async () => {
+                  await read(api.frontend.token.$delete(), ok);
+                  setToken("");
+                  setNotice("Access token revoked");
                 }}
               >
-                Revoke token
-              </button>
+                Apps using this token will lose access immediately.
+              </ConfirmAction>
             </div>
             {token && (
               <label>

@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
 import { useState } from "react";
-import { unplace } from "@/lib/actions";
 import { api, read } from "@/lib/api/client";
 import { type Gym, machine, machineInput, type Setup } from "@/lib/gym/schemas";
 import { Collection, equipmentCard } from "./collection";
+import { ManageInventoryItem } from "./manage-inventory-item";
 import { Button } from "./ui/button";
+import { ConfirmAction } from "./ui/confirm-action";
 
 export function GymInventory({ gym, data }: { gym: Gym; data: Setup }) {
   const router = useRouter();
@@ -56,6 +57,7 @@ export function GymInventory({ gym, data }: { gym: Gym; data: Setup }) {
   }
   return (
     <section className="panel grid gap-4">
+      <ManageInventoryItem item={gym} kind="gym" returnPath="/gyms" />
       <div className="flex flex-wrap gap-2">
         <Button
           size="touch"
@@ -137,16 +139,22 @@ export function GymInventory({ gym, data }: { gym: Gym; data: Setup }) {
                       <Link className="text-button" href={`/machines/${m.id}`}>
                         {m.name}
                       </Link>
-                      <Button
-                        variant="destructive"
+                      <ConfirmAction
+                        label="Remove machine"
+                        title={`Remove ${m.name} from ${gym.name}?`}
                         disabled={busy}
-                        onClick={() => {
-                          if (confirm(`Remove ${m.name} from ${gym.name}?`))
-                            void update(() => unplace(m.id));
+                        action={async () => {
+                          await read(
+                            api.v1.gym.machines[":id"].$delete({
+                              param: { id: m.id },
+                            }),
+                            machine,
+                          );
+                          router.refresh();
                         }}
                       >
-                        Remove
-                      </Button>
+                        Your logged sets and shared machine type are kept.
+                      </ConfirmAction>
                     </div>
                   ))}
                 <form

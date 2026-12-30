@@ -6,3 +6,13 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+import { DatabaseError } from "pg";
+
+export function foreignKeyConflict(error: unknown, message: string): never {
+  const cause = error instanceof Error ? error.cause : undefined;
+  if (cause instanceof DatabaseError && cause.code === "23503") {
+    throw new ApiError(409, message);
+  }
+  throw error;
+}

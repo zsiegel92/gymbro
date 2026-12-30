@@ -11,12 +11,17 @@ import {
   id,
   machine,
   machineInput,
+  machineLabel,
   machineType,
   machineTypeInput,
   photo,
   photoInput,
+  photoKey,
   photoRef,
+  photoUpdate,
   priority,
+  priorityKey,
+  recordId,
   setup,
 } from "../gym/schemas";
 import { body, router, success } from "./http";
@@ -140,4 +145,148 @@ export const gymRoutes = router()
     }),
     async (c) =>
       c.json(await queries.addPhoto(c.var.userId, c.req.valid("json")), 200),
+  )
+  .openapi(
+    createRoute({
+      method: "put",
+      path: "/gyms/{id}",
+      tags,
+      summary: "Rename a gym",
+      request: { ...body(gymInput), params: recordId },
+      responses: success(gym),
+    }),
+    async (c) =>
+      c.json(
+        await queries.editGym(c.var.userId, {
+          ...c.req.valid("json"),
+          ...c.req.valid("param"),
+        }),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "delete",
+      path: "/gyms/{id}",
+      tags,
+      summary: "Delete a gym and its equipment placements",
+      request: { params: recordId },
+      responses: success(recordId),
+    }),
+    async (c) =>
+      c.json(
+        await queries.deleteGym(c.var.userId, c.req.valid("param").id),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "put",
+      path: "/machines/{id}",
+      tags,
+      summary: "Rename an equipment placement",
+      request: { ...body(machineLabel.omit({ id: true })), params: recordId },
+      responses: success(machine),
+    }),
+    async (c) =>
+      c.json(
+        await queries.editMachine(c.var.userId, {
+          ...c.req.valid("json"),
+          ...c.req.valid("param"),
+        }),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "delete",
+      path: "/machines/{id}",
+      tags,
+      summary: "Remove an equipment placement",
+      request: { params: recordId },
+      responses: success(machine),
+    }),
+    async (c) =>
+      c.json(
+        await queries.removeMachine(c.var.userId, c.req.valid("param").id),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "delete",
+      path: "/machine-types/{id}",
+      tags,
+      summary: "Delete an unused machine type",
+      request: { params: recordId },
+      responses: success(recordId),
+    }),
+    async (c) =>
+      c.json(
+        await queries.deleteMachineType(c.var.userId, c.req.valid("param").id),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "delete",
+      path: "/exercises/{id}",
+      tags,
+      summary: "Delete an exercise without workout references",
+      request: { params: recordId },
+      responses: success(recordId),
+    }),
+    async (c) =>
+      c.json(
+        await queries.deleteExercise(c.var.userId, c.req.valid("param").id),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "delete",
+      path: "/priorities/{muscleId}",
+      tags,
+      summary: "Reset a muscle priority",
+      request: { params: priorityKey },
+      responses: success(priority),
+    }),
+    async (c) =>
+      c.json(
+        await queries.resetPriority(
+          c.var.userId,
+          c.req.valid("param").muscleId,
+        ),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "patch",
+      path: "/photos",
+      tags,
+      summary: "Replace a photo",
+      request: body(photoUpdate),
+      responses: success(recordId),
+    }),
+    async (c) =>
+      c.json(
+        await queries.replacePhoto(c.var.userId, c.req.valid("json")),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "delete",
+      path: "/photos/{kind}/{parentId}/{id}",
+      tags,
+      summary: "Remove a photo",
+      request: { params: photoKey },
+      responses: success(recordId),
+    }),
+    async (c) =>
+      c.json(
+        await queries.removePhoto(c.var.userId, c.req.valid("param")),
+        200,
+      ),
   );

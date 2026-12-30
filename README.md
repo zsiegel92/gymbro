@@ -32,6 +32,8 @@ Start a workout at a gym or resume an unfinished one from **In progress**. Use `
 
 Pass an ordered `exercises` list when creating a workout, or call `workout_add_exercises` with the returned `sessionId` to append exercises later. Each item takes an `exerciseId` and optional `targetSets`, `targetWeight`, and `notes`. Appending skips exercises already in the plan and keeps their targets. Open the workout from **In progress** to follow the plan. Use `workout_plan` and `workout_set_plan` to read and replace the plan, or use GET and PUT at `/api/v1/workouts/sessions/{sessionId}/plan`. An empty replacement restores the automatic queue.
 
+Use the pencil controls on a workout to edit its plan, change the workout date, reopen a finished workout, or correct and delete logged sets. Deleting a workout removes its plan and sets. Gym and exercise deletion is blocked while workout records reference them. The same training record operations are available through MCP.
+
 Suggestions start from the last set. Qualifying sets in the past 30 days at or above both targets count toward **Increment up**. The default threshold is three times the planned sets per workout. Drag the center control or use the arrow buttons. Use the same weight unit consistently when defining equipment and recording sets. Cardio tracks seconds and meters.
 
 Drizzle Kit is patched to read composite constraints in column order and preserve empty-array defaults.

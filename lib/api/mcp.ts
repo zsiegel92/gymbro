@@ -12,8 +12,10 @@ import {
   exerciseInput,
   exerciseRotation,
   gymInput,
+  gym as gymSchema,
   id,
   machineInput,
+  machineLabel,
   machineType,
   machineTypeInput,
   muscleId,
@@ -21,13 +23,18 @@ import {
   photoKey,
   photoRef,
   priority,
+  priorityKey,
+  recordId,
 } from "../gym/schemas";
 import * as workouts from "../workouts/queries";
 import {
   appendPlanInput,
   logInput,
   sessionInput,
+  setKey,
+  setUpdate,
   startInput,
+  visitUpdate,
   workoutPlan,
 } from "../workouts/schemas";
 import { failure } from "./http";
@@ -64,6 +71,7 @@ export function trainingTools(userId: string) {
     inputSchema: Input,
     run: ToolHandler<Input>,
     readOnlyHint = false,
+    destructiveHint = false,
   ) => {
     const schema: z.ZodObject = inputSchema;
     server.registerTool(
@@ -72,7 +80,7 @@ export function trainingTools(userId: string) {
         title,
         description,
         inputSchema: schema,
-        annotations: { readOnlyHint },
+        annotations: { readOnlyHint, destructiveHint },
         _meta: toolAuthMetadata,
       },
       async (input) => {
@@ -101,6 +109,22 @@ export function trainingTools(userId: string) {
   );
   tool("gym_create", "Create gym", "Create a gym", gymInput, (input) =>
     gym.createGym(userId, input),
+  );
+  tool(
+    "gym_edit",
+    "Rename gym",
+    "Change the name of one gym.",
+    gymSchema,
+    (input) => gym.editGym(userId, input),
+  );
+  tool(
+    "gym_delete",
+    "Delete gym",
+    "Permanently delete a gym and its equipment placements. Gyms with workouts cannot be deleted.",
+    recordId,
+    ({ id }) => gym.deleteGym(userId, id),
+    false,
+    true,
   );
   tool(
     "gym_import_template",
@@ -143,6 +167,15 @@ export function trainingTools(userId: string) {
     "Set the priority of a muscle group from zero to five",
     priority,
     (input) => gym.savePriority(userId, input),
+  );
+  tool(
+    "muscle_priority_reset",
+    "Reset muscle priority",
+    "Reset your priority for a muscle group to zero.",
+    priorityKey,
+    ({ muscleId }) => gym.resetPriority(userId, muscleId),
+    false,
+    true,
   );
   tool(
     "photo_import",
@@ -215,6 +248,15 @@ export function trainingTools(userId: string) {
     "Delete a shared type and its photos. Fails if any machine or exercise uses it. Use equipment_remove for one gym placement.",
     z.object({ id }),
     (i) => gym.deleteMachineType(userId, i.id),
+    false,
+    true,
+  );
+  tool(
+    "equipment_edit_placement",
+    "Rename machine placement",
+    "Rename one machine at a gym by its machine ID.",
+    machineLabel,
+    (input) => gym.editMachine(userId, input),
   );
   tool(
     "equipment_remove",
@@ -222,6 +264,8 @@ export function trainingTools(userId: string) {
     "Remove a machine from a gym by machine ID",
     z.object({ id }),
     (i) => gym.removeMachine(userId, i.id),
+    false,
+    true,
   );
   tool(
     "exercise_edit",
@@ -236,6 +280,40 @@ export function trainingTools(userId: string) {
     "Delete one owned photo using the key from gym_setup",
     photoKey,
     (i) => gym.removePhoto(userId, i),
+    false,
+    true,
+  );
+  tool(
+    "exercise_delete",
+    "Delete exercise",
+    "Permanently delete an exercise and its photos and muscle links. Exercises in plans or logged sets cannot be deleted. Use exercise_rotation to pause them.",
+    recordId,
+    ({ id }) => gym.deleteExercise(userId, id),
+    false,
+    true,
+  );
+  tool(
+    "photo_replace",
+    "Replace photo",
+    "Replace one owned photo. Supply its photo key and either image data or a direct HTTPS JPEG, PNG or WebP URL.",
+    photoKey
+      .extend({
+        source: photoInput.shape.source.optional(),
+        url: z.url().max(4096).optional(),
+      })
+      .refine(
+        ({ source, url }) => (source === undefined) !== (url === undefined),
+        "Provide either photo data or a direct HTTPS URL",
+      ),
+    async ({ url, source, ...key }) =>
+      gym.replacePhoto(userId, {
+        ...key,
+        source: url
+          ? await downloadPhoto(url)
+          : photoInput.shape.source.parse(source),
+      }),
+    false,
+    true,
   );
   server.registerTool(
     "muscle_view",
@@ -325,6 +403,8 @@ export function trainingTools(userId: string) {
     sessionInput.extend(workoutPlan.shape),
     ({ sessionId, exercises }) =>
       workouts.saveWorkoutPlan(userId, sessionId, { exercises }),
+    false,
+    true,
   );
   tool(
     "workout_rotation",
@@ -340,6 +420,38 @@ export function trainingTools(userId: string) {
     "Close a workout to further sets and plan edits",
     sessionInput,
     (i) => workouts.finishVisit(userId, i.sessionId),
+  );
+  tool(
+    "workout_edit",
+    "Edit workout",
+    "Change a workout's date, mark it finished, or reopen it with finished=false.",
+    visitUpdate,
+    (input) => workouts.editVisit(userId, input),
+  );
+  tool(
+    "workout_delete",
+    "Delete workout",
+    "Permanently delete one workout, including its plan and all logged sets.",
+    sessionInput,
+    ({ sessionId }) => workouts.deleteVisit(userId, sessionId),
+    false,
+    true,
+  );
+  tool(
+    "workout_edit_set",
+    "Correct logged set",
+    "Correct a recorded set using its id and sessionId from workout_history. Keep the original performance kind.",
+    setUpdate,
+    (input) => workouts.editSet(userId, input),
+  );
+  tool(
+    "workout_delete_set",
+    "Delete logged set",
+    "Permanently delete one recorded set using its id and sessionId from workout_history.",
+    setKey,
+    (input) => workouts.deleteSet(userId, input),
+    false,
+    true,
   );
   return server;
 }

@@ -32,6 +32,13 @@ export const visit = z.object({
 });
 export type Visit = z.infer<typeof visit>;
 export const sessionInput = z.object({ sessionId: visit.shape.id });
+export const visitUpdate = sessionInput
+  .extend(visit.pick({ day: true, finished: true }).partial().shape)
+  .refine(
+    ({ day, finished }) => day !== undefined || finished !== undefined,
+    "Provide a date or completion status",
+  );
+export type VisitUpdate = z.infer<typeof visitUpdate>;
 export const plannedExercise = z.object({
   exerciseId: exercise.shape.id,
   targetSets: exercise.shape.setsPerSession.nullish(),
@@ -78,6 +85,12 @@ export const logInput = z.object({
   performance,
 });
 export const set = logInput.extend({ createdAt: z.iso.datetime() });
+export const setKey = logInput.pick({ id: true, sessionId: true });
+export type SetKey = z.infer<typeof setKey>;
+export const setUpdate = setKey.extend(
+  logInput.pick({ performance: true }).shape,
+);
+export type SetUpdate = z.infer<typeof setUpdate>;
 export const queueItem = z.object({
   exercise,
   machineType,

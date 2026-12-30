@@ -1,6 +1,10 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import {
+  deleteSet,
+  deleteVisit,
+  editSet,
+  editVisit,
   finishVisit,
   getHistory,
   getQueue,
@@ -16,8 +20,11 @@ import {
   queueItem,
   sessionInput,
   set,
+  setKey,
+  setUpdate,
   startInput,
   visit,
+  visitUpdate,
   workoutPlan,
 } from "../workouts/schemas";
 import { body, router, success } from "./http";
@@ -127,4 +134,54 @@ export const workoutRoutes = router()
     }),
     async (c) =>
       c.json(await recordSet(c.var.userId, c.req.valid("json")), 200),
+  )
+  .openapi(
+    createRoute({
+      method: "patch",
+      path: "/sessions",
+      tags,
+      summary: "Change the date or completion status of a workout",
+      request: body(visitUpdate),
+      responses: success(visit),
+    }),
+    async (c) =>
+      c.json(await editVisit(c.var.userId, c.req.valid("json")), 200),
+  )
+  .openapi(
+    createRoute({
+      method: "delete",
+      path: "/sessions/{sessionId}",
+      tags,
+      summary: "Delete a workout, its plan and its sets",
+      request: { params: sessionInput },
+      responses: success(visit),
+    }),
+    async (c) =>
+      c.json(
+        await deleteVisit(c.var.userId, c.req.valid("param").sessionId),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "patch",
+      path: "/sets",
+      tags,
+      summary: "Correct a recorded set",
+      request: body(setUpdate),
+      responses: success(set),
+    }),
+    async (c) => c.json(await editSet(c.var.userId, c.req.valid("json")), 200),
+  )
+  .openapi(
+    createRoute({
+      method: "delete",
+      path: "/sessions/{sessionId}/sets/{id}",
+      tags,
+      summary: "Delete a recorded set",
+      request: { params: setKey },
+      responses: success(setKey),
+    }),
+    async (c) =>
+      c.json(await deleteSet(c.var.userId, c.req.valid("param")), 200),
   );
