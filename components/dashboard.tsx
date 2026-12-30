@@ -8,7 +8,7 @@ import { api, read } from "@/lib/api/client";
 import type { DashboardData } from "@/lib/api/client-schemas";
 import { type Performance, set, suggestedSet } from "@/lib/workouts/schemas";
 import { Collection, equipmentCard, movement } from "./collection";
-import { localDay } from "./sessions";
+
 import { SetEditor } from "./set-editor";
 import { Button } from "./ui/button";
 export function Dashboard({
@@ -90,7 +90,7 @@ export function Dashboard({
     announce("");
     const input = {
       exerciseId: item.id,
-      day: localDay(),
+
       sessionId,
       machineId: machine.id,
       performance,

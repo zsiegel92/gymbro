@@ -22,7 +22,7 @@ function groupSets(
   }
   return groups;
 }
-export function localDay() {
+function localDay() {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
     .toISOString()
@@ -56,7 +56,14 @@ export function Sessions({
   const [error, setError] = useState("");
   const [byMachine, toggle] = useState(false);
   const visits = groupSets(history, (s) => s.sessionId);
-  const shown = selected ? sessions.filter((s) => s.id === selected) : sessions;
+  const active = sessions.filter(
+    (s) => !s.finished && (!startGym || s.gymId === startGym),
+  );
+  const shown = selected
+    ? sessions.filter((s) => s.id === selected)
+    : home
+      ? sessions.filter((s) => s.finished)
+      : sessions;
   const sets = selected
     ? history.filter((s) => s.sessionId === selected)
     : history;
@@ -95,9 +102,40 @@ export function Sessions({
   const days = new Map(sessions.map((s) => [s.id, s.day]));
   return (
     <div className="grid gap-5">
+      {home && active.length > 0 && (
+        <section className="panel grid gap-3">
+          <h2>In progress</h2>
+          {active.map((s) => {
+            const rows = visits.get(s.id) ?? [];
+            const last = data.exercises.find(
+              (e) => e.id === rows[0]?.exerciseId,
+            );
+            return (
+              <Link
+                href={`/workout/${s.id}`}
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
+              >
+                <div>
+                  <strong>
+                    {data.gyms.find((g) => g.id === s.gymId)?.name}
+                  </strong>
+                  <p className="text-sm text-muted-foreground">
+                    {s.day} · {rows.length} sets
+                    {last && ` · Last: ${last.name}`}
+                  </p>
+                </div>
+                <span className="rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground">
+                  Resume workout →
+                </span>
+              </Link>
+            );
+          })}
+        </section>
+      )}
       {home && (
         <section className="panel">
-          <h2>Where are you training?</h2>
+          <h2>Start a new workout</h2>
           {data.gyms.length === 0 && (
             <Link className="text-button" href="/gyms">
               Add a gym
@@ -106,9 +144,6 @@ export function Sessions({
           {data.gyms
             .filter((g) => !startGym || g.id === startGym)
             .map((g) => {
-              const active = sessions.find(
-                (s) => s.gymId === g.id && !s.finished,
-              );
               return (
                 <div
                   className="flex flex-wrap items-center gap-3 py-3"
@@ -117,16 +152,9 @@ export function Sessions({
                   <Link className="mr-auto font-semibold" href={`/gym/${g.id}`}>
                     {g.name}
                   </Link>
-                  {active && (
-                    <Link
-                      className="text-button"
-                      href={`/workout/${active.id}`}
-                    >
-                      Resume · {active.day}
-                    </Link>
-                  )}
                   <Button
                     size="touch"
+                    variant={active.length ? "outline" : "default"}
                     disabled={busy}
                     onClick={async () => {
                       setBusy(true);
@@ -142,7 +170,7 @@ export function Sessions({
                       }
                     }}
                   >
-                    {active ? "Start new" : "Start workout"}
+                    Start here
                   </Button>
                 </div>
               );
@@ -152,14 +180,20 @@ export function Sessions({
       )}
       <section className="panel">
         <div className="flex items-center justify-between">
-          <h2>{selected ? "Session summary" : "Recent workouts"}</h2>
+          <h2>
+            {selected
+              ? "Session summary"
+              : home
+                ? "Completed workouts"
+                : "All workouts"}
+          </h2>
           {(home || selected) && (
             <Link href="/workouts" className="text-button">
               All workouts
             </Link>
           )}
         </div>
-        {!shown.length && <p>Your first workout will appear here.</p>}
+        {!shown.length && <p>No completed workouts yet.</p>}
         <div className="max-h-72 overflow-auto">
           {shown.slice(0, home ? 3 : undefined).map((s) => (
             <Link
@@ -173,7 +207,7 @@ export function Sessions({
               </strong>
               <span>
                 {visits.get(s.id)?.length ?? 0} sets{" "}
-                {s.gymId && !s.finished ? "· Resume →" : "→"}
+                {!s.finished ? "· Resume →" : "→"}
               </span>
             </Link>
           ))}

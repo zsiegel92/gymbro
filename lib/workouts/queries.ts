@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { z } from "zod";
 import { ApiError } from "../api/error";
@@ -11,7 +12,7 @@ import {
   workoutSets,
 } from "../db/schema";
 import { getSetup } from "../gym/queries";
-import { id, settings, weights } from "../gym/schemas";
+import { settings, weights } from "../gym/schemas";
 import { buildQueue, progressWindow } from "./queue";
 import { type StartInput, set, visit, type WorkoutSetInput } from "./schemas";
 
@@ -70,14 +71,7 @@ export async function getQueue(
 
 export async function recordSet(
   userId: string,
-  {
-    id: setId,
-    exerciseId,
-    performance,
-    day,
-    sessionId: requested,
-    machineId,
-  }: WorkoutSetInput,
+  { id: setId, exerciseId, performance, sessionId, machineId }: WorkoutSetInput,
 ) {
   return db.transaction(async (tx) => {
     const [equipment] = await tx
@@ -100,56 +94,37 @@ export async function recordSet(
     ) {
       throw new ApiError(400, "Set does not match the exercise equipment");
     }
-    let sessionId: string;
-    if (requested) {
-      sessionId = requested;
-      const [current] = await tx
-        .select()
-        .from(workoutSessions)
-        .where(
-          and(
-            eq(workoutSessions.userId, userId),
-            eq(workoutSessions.id, requested),
-          ),
-        )
-        .for("update");
-      if (!current?.gymId) throw new ApiError(404, "Workout not found");
-      const [prior] = await tx
-        .select()
-        .from(workoutSets)
-        .where(and(eq(workoutSets.userId, userId), eq(workoutSets.id, setId)));
-      if (current.finished && !prior)
-        throw new ApiError(409, "Workout finished");
-      const [placed] = await tx
-        .select()
-        .from(machines)
-        .where(
-          and(
-            eq(machines.userId, userId),
-            eq(machines.gymId, current.gymId),
-            eq(machines.machineTypeId, equipment.typeId),
-            machineId ? eq(machines.id, machineId) : undefined,
-          ),
-        )
-        .orderBy(machines.id);
-      if (!placed) throw new ApiError(400, "Choose equipment at this gym");
-      machineId = placed.id;
-    } else {
-      if (machineId) throw new ApiError(400, "Choose a workout first");
-      const [session] = await tx
-        .insert(workoutSessions)
-        .values({ userId, day })
-        .onConflictDoUpdate({
-          target: [
-            workoutSessions.userId,
-            workoutSessions.day,
-            workoutSessions.legacy,
-          ],
-          set: { day },
-        })
-        .returning({ id: workoutSessions.id });
-      sessionId = z.object({ id }).parse(session).id;
-    }
+
+    const [current] = await tx
+      .select()
+      .from(workoutSessions)
+      .where(
+        and(
+          eq(workoutSessions.userId, userId),
+          eq(workoutSessions.id, sessionId),
+        ),
+      )
+      .for("update");
+    if (!current) throw new ApiError(404, "Workout not found");
+    const [prior] = await tx
+      .select()
+      .from(workoutSets)
+      .where(and(eq(workoutSets.userId, userId), eq(workoutSets.id, setId)));
+    if (current.finished && !prior) throw new ApiError(409, "Workout finished");
+    const [placed] = await tx
+      .select()
+      .from(machines)
+      .where(
+        and(
+          eq(machines.userId, userId),
+          eq(machines.gymId, current.gymId),
+          eq(machines.machineTypeId, equipment.typeId),
+          machineId ? eq(machines.id, machineId) : undefined,
+        ),
+      )
+      .orderBy(machines.id);
+    if (!placed) throw new ApiError(400, "Choose equipment at this gym");
+    machineId = placed.id;
     const [created] = await tx
       .insert(workoutSets)
       .values({
@@ -172,7 +147,7 @@ export async function recordSet(
       saved.exerciseId !== exerciseId ||
       saved.sessionId !== sessionId ||
       saved.machineId !== (machineId ?? null) ||
-      JSON.stringify(saved.performance) !== JSON.stringify(performance)
+      !isDeepStrictEqual(saved.performance, performance)
     ) {
       throw new ApiError(409, "Set ID already used for different data");
     }
@@ -199,7 +174,7 @@ export async function startVisit(userId: string, input: StartInput) {
   if (!gym) throw new ApiError(404, "Gym not found");
   const [row] = await db
     .insert(workoutSessions)
-    .values({ ...input, userId, legacy: null })
+    .values({ userId, gymId: input.gymId, day: input.day })
     .returning();
   return visit.parse(row);
 }

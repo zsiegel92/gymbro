@@ -26,24 +26,23 @@ export const performance = z.discriminatedUnion("kind", [
 ]);
 export const visit = z.object({
   id,
-  gymId: id.nullable(),
+  gymId: id,
   day: z.iso.date(),
   finished: z.boolean(),
 });
 export type Visit = z.infer<typeof visit>;
-export const startInput = visit.pick({ day: true }).extend({ gymId: id });
+export const startInput = visit.pick({ day: true, gymId: true });
 export type StartInput = z.infer<typeof startInput>;
 export const logInput = z.object({
   id,
-  sessionId: id.optional(),
+  sessionId: visit.shape.id.describe(
+    "Required workout ID from workout_start or workout_sessions",
+  ),
   machineId: id.nullish(),
   exerciseId: id,
   performance,
-  day: z.iso.date(),
 });
-export const set = logInput
-  .omit({ day: true })
-  .extend({ sessionId: id, createdAt: z.iso.datetime() });
+export const set = logInput.extend({ createdAt: z.iso.datetime() });
 export const queueItem = z.object({
   exercise,
   machineType,

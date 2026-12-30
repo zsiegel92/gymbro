@@ -185,7 +185,7 @@ export function trainingTools(userId: string) {
   tool(
     "workout_record_set",
     "Record set",
-    "Pass sessionId from workout_start, exerciseId, local day, performance and a new UUID per set. Reuse that UUID for retries.",
+    "Requires an active sessionId. Resume one from workout_sessions or call workout_start with a gym first. Pass exerciseId, performance and a new UUID per set. Reuse that UUID for retries.",
     logInput,
     (input) => workouts.recordSet(userId, input),
   );

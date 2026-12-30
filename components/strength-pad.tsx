@@ -10,7 +10,6 @@ import {
   TrendingUp,
 } from "lucide-react";
 import {
-  type CSSProperties,
   type PointerEvent,
   useCallback,
   useEffect,
@@ -61,83 +60,95 @@ function strokeDirection(
 
 function Step({
   direction,
+  active,
+  current,
+  step,
+  extra,
   unavailable,
   onStep,
 }: {
   direction: Direction;
+  active: Direction | "center";
+  current: number;
+  step: (start: number, sign: number) => number;
+  extra: number;
   unavailable?: string | undefined;
   onStep: () => void;
 }) {
-  const { icon: Arrow, label, axis } = directions[direction];
-  const className = `pad-step pad-${direction} h-11 w-13 flex-col gap-0 rounded-xl px-0 text-[11px] font-semibold leading-tight`;
-
-  if (unavailable) {
-    return (
-      <Popover>
-        <PopoverTrigger
-          type="button"
-          openOnHover
-          aria-label={`${label} unavailable. ${unavailable}`}
-          className={`${className} flex items-center justify-center text-muted-foreground`}
-        >
-          <span className="flex items-center gap-0.5 opacity-55">
-            <Arrow className="size-3.5" aria-hidden="true" />
-            <Lock className="size-2.5" aria-hidden="true" />
-          </span>
-          Weight
-        </PopoverTrigger>
-        <PopoverContent aria-label={label} initialFocus={false}>
-          {unavailable}
-        </PopoverContent>
-      </Popover>
-    );
-  }
-  return (
-    <Button
-      variant="ghost"
-      type="button"
-      className={className}
-      aria-label={label}
-      onClick={onStep}
-    >
-      <Arrow />
-      {axis === "weight" ? "Weight" : "Reps"}
-    </Button>
-  );
-}
-
-function EdgePreview({
-  direction,
-  current,
-  step,
-  extra,
-}: {
-  direction: Direction;
-  current: number;
-  step: (start: number, direction: number) => number;
-  extra: number;
-}) {
-  const { sign, axis } = directions[direction];
+  const { icon: Arrow, label, axis, sign } = directions[direction];
   const next = step(current, sign);
-
+  const emphasis =
+    active === direction
+      ? "toward"
+      : active === "center" || directions[active].axis !== axis
+        ? "neutral"
+        : "away";
+  const content = (
+    <>
+      <Arrow className="pad-arrow size-4" aria-hidden="true" />
+      <span className="pad-reading">
+        <strong
+          style={{
+            fontSize:
+              String(next).length > 5 ? 11 : String(next).length > 4 ? 13 : 15,
+          }}
+        >
+          {next}
+        </strong>
+        <span>
+          {unavailable && (
+            <Lock className="inline size-2.5" aria-hidden="true" />
+          )}
+          {axis === "weight" ? "Weight" : "Reps"}
+        </span>
+      </span>
+    </>
+  );
   const extension = [];
   let previous = next;
   for (let index = 1; index <= extra; index++) {
     const number = step(previous, sign);
     if (number === previous) break;
-    const style: CSSProperties & { "--index": number } = { "--index": index };
     extension.push(
-      <span className="pad-beyond" key={direction + index} style={style}>
+      <span className="pad-beyond" key={direction + index}>
         {number}
       </span>,
     );
     previous = number;
   }
   return (
-    <div aria-hidden="true" className={`pad-edge pad-${direction}`}>
-      <strong>{next}</strong>
-      <span>{axis === "weight" ? "Weight" : "Reps"}</span>
-      {extension}
+    <div className={`pad-edge pad-${direction}`} data-emphasis={emphasis}>
+      {unavailable ? (
+        <Popover>
+          <PopoverTrigger
+            type="button"
+            openOnHover
+            aria-label={`${label} unavailable. ${unavailable}`}
+            className="pad-step"
+          >
+            {content}
+          </PopoverTrigger>
+          <PopoverContent aria-label={label} initialFocus={false}>
+            {unavailable}
+          </PopoverContent>
+        </Popover>
+      ) : (
+        <Button
+          variant="ghost"
+          type="button"
+          className="pad-step"
+          aria-label={`${label}, ${next}`}
+          disabled={next === current}
+          onClick={onStep}
+        >
+          {content}
+        </Button>
+      )}
+      {extension.length > 0 && (
+        <span className="pad-preview" aria-hidden="true">
+          {extension}
+        </span>
+      )}
     </div>
   );
 }
@@ -158,6 +169,7 @@ export function StrengthPad({
   onChange: (set: StrengthPerformance) => void;
 }) {
   const hintId = useId();
+  const frameRef = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ left: 0, right: 0 });
   const [stroke, setStroke] = useState<Direction | "center" | null>(null);
   const grip = useRef<HTMLButtonElement>(null);
@@ -211,6 +223,13 @@ export function StrengthPad({
     ? Math.max(0, Math.floor(previewCount))
     : 2;
   const active = stroke ?? "center";
+  // Size each slot for the widest possible weight, so digits never collide
+  // or change the number of visible slots as the value advances.
+  const digits = options.reduce(
+    (width, n) => Math.max(width, String(n).length),
+    3,
+  );
+  const slot = digits * 9 + 12;
 
   function extraValues(direction: Direction) {
     const limit = active === direction ? count : Math.max(0, count - 1);
@@ -222,25 +241,22 @@ export function StrengthPad({
 
   function edge(direction: Direction) {
     const { axis, sign } = directions[direction];
-    if (increaseOnly && sign < 0) return null;
+    const unavailable =
+      axis === "weight" && fixedWeight
+        ? weightHint
+        : increaseOnly && sign < 0
+          ? "Use Modify to decrease the set."
+          : undefined;
     return (
-      <>
-        <Step
-          direction={direction}
-          unavailable={
-            axis === "weight" && fixedWeight ? weightHint : undefined
-          }
-          onStep={() => adjust(direction)}
-        />
-        {dragging && (
-          <EdgePreview
-            direction={direction}
-            current={value[axis]}
-            step={steps[axis]}
-            extra={extraValues(direction)}
-          />
-        )}
-      </>
+      <Step
+        direction={direction}
+        active={active}
+        current={value[axis]}
+        step={steps[axis]}
+        extra={dragging ? extraValues(direction) : 0}
+        unavailable={unavailable}
+        onStep={() => adjust(direction)}
+      />
     );
   }
 
@@ -305,14 +321,14 @@ export function StrengthPad({
     if (event.button !== 0 || !event.isPrimary) return;
     event.currentTarget.setPointerCapture(event.pointerId);
 
-    const pad = surface.current?.getBoundingClientRect();
-    if (pad) {
-      const inset = 8 - clamp(140 - pad.width / 2, 0, 14);
+    const frame = frameRef.current;
+    if (frame) {
+      const bounds = frame.getBoundingClientRect();
+      const left = frame.querySelector(".pad-left")?.getBoundingClientRect();
+      const right = frame.querySelector(".pad-right")?.getBoundingClientRect();
       setRoom({
-        left: Math.floor((pad.left + inset) / 40),
-        right: Math.floor(
-          (document.documentElement.clientWidth - pad.right + inset) / 40,
-        ),
+        left: left ? Math.floor((left.left - bounds.left) / slot) : 0,
+        right: right ? Math.floor((bounds.right - right.right) / slot) : 0,
       });
     }
     drag.current = {
@@ -348,66 +364,74 @@ export function StrengthPad({
   }
 
   return (
-    <div className="@container relative grid w-full max-w-80 min-w-0 justify-items-center">
-      <fieldset
-        className="pad"
-        aria-label={label}
-        data-dragging={dragging}
-        data-active={active}
-      >
-        <div
-          ref={surface}
-          aria-hidden="true"
-          className="pad-surface"
-          data-axis={active === "center" ? undefined : directions[active].axis}
-          data-increase-only={increaseOnly}
-          data-fixed={fixedWeight}
-        />
-        {edge("up")}
-        {edge("left")}
-        <Button
-          className="pad-center gap-2.5 rounded-xl px-2 font-semibold"
-          variant={increaseOnly ? "outline" : "default"}
-          type="button"
+    <div
+      ref={frameRef}
+      className="pad-frame relative grid min-w-0 justify-items-center"
+      style={{ paddingBlock: count * 24 }}
+    >
+      <div className="@container w-full max-w-80 min-w-0">
+        <fieldset
+          className="pad"
           aria-label={label}
-          aria-describedby={hintId}
-          ref={grip}
-          onPointerDown={startDrag}
-          onPointerMove={moveDrag}
-          onLostPointerCapture={stopDrag}
-          onPointerUp={stopDrag}
-          onPointerCancel={stopDrag}
-          onContextMenu={(event) => event.preventDefault()}
-          onKeyDown={(event) => {
-            const direction = arrowKeys.get(event.key);
-            if (!direction) return;
-            event.preventDefault();
-            adjust(direction);
-          }}
+          data-dragging={dragging}
+          data-active={active}
         >
-          {dragging ? (
-            <span className="grid gap-0.5 text-sm leading-tight tabular-nums">
-              {!fixedWeight && <span>{value.weight} weight</span>}
-              <span>{value.reps} reps</span>
-            </span>
-          ) : (
-            <>
-              {increaseOnly ? <TrendingUp /> : <GripVertical />}
-              <span className="grid text-left leading-tight">
-                {label}
-                <span
-                  aria-hidden="true"
-                  className="text-[0.6875rem] font-normal opacity-80"
-                >
-                  {fixedWeight ? "Drag for reps" : "Hold & drag"}
-                </span>
+          <div
+            ref={surface}
+            aria-hidden="true"
+            className="pad-surface"
+            data-axis={
+              active === "center" ? undefined : directions[active].axis
+            }
+            data-increase-only={increaseOnly}
+            data-fixed={fixedWeight}
+          />
+          {edge("up")}
+          {edge("left")}
+          <Button
+            className="pad-center gap-2.5 rounded-xl px-2 font-semibold"
+            variant={increaseOnly ? "outline" : "default"}
+            type="button"
+            aria-label={label}
+            aria-describedby={hintId}
+            ref={grip}
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onLostPointerCapture={stopDrag}
+            onPointerUp={stopDrag}
+            onPointerCancel={stopDrag}
+            onContextMenu={(event) => event.preventDefault()}
+            onKeyDown={(event) => {
+              const direction = arrowKeys.get(event.key);
+              if (!direction) return;
+              event.preventDefault();
+              adjust(direction);
+            }}
+          >
+            {dragging ? (
+              <span className="grid gap-0.5 text-sm leading-tight tabular-nums">
+                {!fixedWeight && <span>{value.weight} weight</span>}
+                <span>{value.reps} reps</span>
               </span>
-            </>
-          )}
-        </Button>
-        {edge("right")}
-        {edge("down")}
-      </fieldset>
+            ) : (
+              <>
+                {increaseOnly ? <TrendingUp /> : <GripVertical />}
+                <span className="grid text-left leading-tight">
+                  {label}
+                  <span
+                    aria-hidden="true"
+                    className="text-[0.6875rem] font-normal opacity-80"
+                  >
+                    {fixedWeight ? "Drag for reps" : "Hold & drag"}
+                  </span>
+                </span>
+              </>
+            )}
+          </Button>
+          {edge("right")}
+          {edge("down")}
+        </fieldset>
+      </div>
       <span className="sr-only" id={hintId}>
         {fixedWeight
           ? "Drag vertically or use the up and down arrow keys to adjust reps."

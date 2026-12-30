@@ -1,11 +1,61 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
-import { getHistory, getQueue, recordSet } from "../workouts/queries";
-import { logInput, queueItem, set } from "../workouts/schemas";
+import {
+  finishVisit,
+  getHistory,
+  getQueue,
+  recordSet,
+  startVisit,
+  visits,
+} from "../workouts/queries";
+import {
+  logInput,
+  queueItem,
+  set,
+  startInput,
+  visit,
+} from "../workouts/schemas";
 import { body, router, success } from "./http";
 
 const tags = ["Workouts"];
 export const workoutRoutes = router()
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/sessions",
+      tags,
+      summary: "List workouts with gym IDs and completion status",
+      responses: success(visit.array()),
+    }),
+    async (c) => c.json(await visits(c.var.userId), 200),
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/sessions",
+      tags,
+      summary: "Start a workout at a gym",
+      request: body(startInput),
+      responses: success(visit),
+    }),
+    async (c) =>
+      c.json(await startVisit(c.var.userId, c.req.valid("json")), 200),
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/sessions/finish",
+      tags,
+      summary: "Finish a workout",
+      request: body(logInput.pick({ sessionId: true })),
+      responses: success(visit),
+    }),
+    async (c) =>
+      c.json(
+        await finishVisit(c.var.userId, c.req.valid("json").sessionId),
+        200,
+      ),
+  )
   .openapi(
     createRoute({
       method: "get",
@@ -31,7 +81,8 @@ export const workoutRoutes = router()
       method: "post",
       path: "/sets",
       tags,
-      summary: "Record a set with a client-generated idempotency ID",
+      summary:
+        "Record a set in an active workout using a client-generated idempotency ID",
       request: body(logInput),
       responses: success(set),
     }),

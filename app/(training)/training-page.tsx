@@ -52,7 +52,7 @@ export async function TrainingPage({
   ]);
   const session = sessions.find((s) => s.id === workoutId);
   if (workoutId && !session) notFound();
-  if (session?.gymId) gymId = session.gymId;
+  if (session) gymId = session.gymId;
 
   const gym = setup.gyms.find((item) => item.id === gymId);
   if (gymId && !gym) notFound();

@@ -213,14 +213,14 @@ export const workoutSessions = pgTable(
   {
     id: id(),
     userId: owner(),
-    gymId: uuid("gym_id"),
+    gymId: uuid("gym_id").notNull(),
     finished: boolean().default(false).notNull(),
-    legacy: boolean().default(true),
+    // Retained for previous deployments during rollout.
+    legacy: boolean(),
     day: date().notNull(),
   },
   (t) => [
     unique().on(t.userId, t.id),
-    unique().on(t.userId, t.day, t.legacy),
     foreignKey({
       name: "session_gym_fk",
       columns: [t.userId, t.gymId],

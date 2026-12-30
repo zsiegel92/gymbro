@@ -28,13 +28,18 @@ A successful email sign-in proves mailbox access and creates a 60-day session. A
 
 The queue excludes exercises outside rotation and waits 48 hours after a set that hit any of the same muscle groups. It sorts recovered exercises by their highest muscle priority, then by least recently performed. You can select an exercise manually to record another set.
 
-Suggestions start from the last set. Three distinct workout sessions in 30 days at or above both the suggested weight and reps unlock **Increment up**. Drag the center control or use the arrow buttons. Use the same weight unit consistently when defining equipment and recording sets. Cardio tracks seconds and meters.
+Start a workout at a gym or resume an unfinished one from **In progress**. Use `GET /api/v1/workouts/sessions` or `workout_sessions` to find an active workout. To start one, send `gymId` and local `day` to `POST /api/v1/workouts/sessions` or `workout_start`. Use the returned ID as `sessionId` for every set. Sending a date alone cannot start a session through the set logger.
+
+Suggestions start from the last set. Qualifying sets in the past 30 days at or above both targets count toward **Increment up**. The default threshold is three times the planned sets per workout. Drag the center control or use the arrow buttons. Use the same weight unit consistently when defining equipment and recording sets. Cardio tracks seconds and meters.
 
 Drizzle Kit is patched to read composite constraints in column order and preserve empty-array defaults.
 
 Update `fixtures/muscle-groups.json` and `public/muscles/`, then run `make db-seed` to insert or update the shared reference catalog.
 
 ## Deploy to Vercel
+
+For databases already on `scripts/workout-upgrade.sql`, apply `scripts/require-workout-gym.sql` before deploying the session-only logger. It links older workouts only for accounts with one gym. If any remain ambiguous the transaction rolls back. Resolve those assignments explicitly before retrying. New databases use the current Drizzle schema.
+
 
 1. Create a [Neon PostgreSQL 19 database](https://neon.com/docs/postgresql/postgres-version-support). Point `DATABASE_URL` at the pooled connection for Vercel. Use the direct connection when running `make db-push` and `make db-seed` against Neon.
 2. Configure `BETTER_AUTH_URL` to the deployment origin and set a high-entropy `BETTER_AUTH_SECRET`. Set `RESEND_API_KEY` and set `AUTH_FROM` to an address on your verified Resend domain. Give preview environments their own origin, secret and database if you enable sign-in there.
