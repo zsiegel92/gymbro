@@ -147,10 +147,14 @@ function Photos({ target }: { target: PhotoRef }) {
 
 export function GymSetup({
   data,
-  page, gymId, catalog,
+  page,
+  gymId,
+  catalog,
 }: {
   data: Setup;
-  page: "equipment" | "exercises" | "settings"; gymId: string | undefined; catalog: Setup["machineTypes"];
+  page: "gyms" | "equipment" | "exercises" | "settings";
+  gymId: string | undefined;
+  catalog: Setup["machineTypes"];
 }) {
   const router = useRouter();
   const [kind, setKind] = useState("linear");
@@ -198,392 +202,419 @@ export function GymSetup({
         </p>
       )}
       <div className="setup-grid">
-        {page==="equipment" && <> <section>
-          {!gymId && <> <h3>Gyms</h3>
-          <ul>
-            {data.gyms.map((item) => (
-              <li key={item.id}><Link className="text-button" href={`/gyms/${item.id}`}>{item.name}</Link></li>
-            ))}
-          </ul>
-          <form
-            onSubmit={(event) =>
-              submit(event, (input) =>
-                read(
-                  rest.gyms.$post({
-                    json: gymInput.parse({ name: field(input, "name") }),
-                  }),
-                  gym,
-                ),
-              )
-            }
-          >
-            <label>
-              Gym name
-              <input
-                name="name"
-                required
-                maxLength={100}
-                placeholder="Home gym"
-              />
-            </label>
-            <Button
-              type="submit"
-              size="touch"
-              variant="outline"
-              disabled={busy}
-            >
-              Add gym
-            </Button>
-          </form>
-          </>}<h3>Machines</h3>
-          <ul>
-            {data.machines.map((item) => (
-              <li key={item.id}>
-                {item.name} ·{" "}
-                {data.gyms.find((gym) => gym.id === item.gymId)?.name}
-              </li>
-            ))}
-          </ul>
-          <form
-            onSubmit={(event) =>
-              submit(event, (input) =>
-                read(
-                  rest.machines.$post({
-                    json: machineInput.parse({
-                      name: field(input, "name"),
-                      gymId: field(input, "gymId"),
-                      machineTypeId: field(input, "machineTypeId"),
-                    }),
-                  }),
-                  machine,
-                ),
-              )
-            }
-          >
-            <label>
-              Machine name
-              <input name="name" required maxLength={100} />
-            </label>
-            <label>
-              Gym
-              <select name="gymId" required defaultValue={gymId}>
-                <option value="">Choose gym</option>
-                {data.gyms.map((item) => (
-                  <option key={item.id} value={item.id}>
+        {page === "gyms" && (
+          <section>
+            {" "}
+            <ul>
+              {data.gyms.map((item) => (
+                <li key={item.id}>
+                  <Link className="text-button" href={`/gyms/${item.id}`}>
                     {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Equipment type
-              <select name="machineTypeId" required>
-                <option value="">Choose equipment</option>
-                {catalog.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button
-              type="submit"
-              size="touch"
-              variant="outline"
-              disabled={busy || !data.gyms.length || !catalog.length}
-            >
-              Add machine
-            </Button>
-          </form>
-        </section>
-        <section>
-          <h3>Equipment types</h3>{gymId && <p>New equipment types are shared. Add a machine here to use one at this gym.</p>}
-          <ul>
-            {data.machineTypes.map((item) => (
-              <li key={item.id}>
-                {item.name}{" "}
-                <Photos target={{ kind: "machine-type", parentId: item.id }} />
-              </li>
-            ))}
-          </ul>
-          <form
-            onSubmit={(event) =>
-              submit(event, (input) =>
-                read(
-                  rest["machine-types"].$post({
-                    json: machineTypeInput.parse({
-                      name: field(input, "name"),
-                      settings:
-                        kind === "linear"
-                          ? {
-                              kind,
-                              min: Number(field(input, "min")),
-                              max: Number(field(input, "max")),
-                              increment: Number(field(input, "increment")),
-                            }
-                          : kind === "custom"
-                            ? {
-                                kind,
-                                weights: field(input, "weights")
-                                  .split(",")
-                                  .map((part) =>
-                                    part.trim() ? Number(part) : Number.NaN,
-                                  ),
-                              }
-                            : { kind },
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <form
+              onSubmit={(event) =>
+                submit(event, (input) =>
+                  read(
+                    rest.gyms.$post({
+                      json: gymInput.parse({
+                        name: field(input, "name"),
+                      }),
                     }),
-                  }),
-                  machineType,
-                ),
-              )
-            }
-          >
-            <label>
-              Equipment name
-              <input
-                name="name"
-                required
-                maxLength={100}
-                placeholder="Cable stack"
-              />
-            </label>
-            <label>
-              Measurement
-              <select
-                value={kind}
-                onChange={(event) => setKind(event.target.value)}
-              >
-                <option value="linear">Even weight increments</option>
-                <option value="custom">Custom weights</option>
-                <option value="cardio">Time and distance</option>
-                <option value="timed">Time only</option>
-              </select>
-            </label>
-            {kind === "linear" && (
-              <div className="field-row">
-                <label>
-                  Min
-                  <input
-                    type="number"
-                    name="min"
-                    required
-                    min={0}
-                    step="0.01"
-                    defaultValue={5}
-                  />
-                </label>
-                <label>
-                  Max
-                  <input
-                    type="number"
-                    name="max"
-                    required
-                    min={0}
-                    step="0.01"
-                    defaultValue={100}
-                  />
-                </label>
-                <label>
-                  Step
-                  <input
-                    type="number"
-                    name="increment"
-                    required
-                    min="0.01"
-                    step="0.01"
-                    defaultValue={5}
-                  />
-                </label>
-              </div>
-            )}
-            {kind === "custom" && (
+                    gym,
+                  ),
+                )
+              }
+            >
               <label>
-                Weights, in ascending order
-                <input name="weights" required placeholder="5, 10, 20" />
+                Gym name
+                <input
+                  name="name"
+                  required
+                  maxLength={100}
+                  placeholder="Home gym"
+                />
               </label>
-            )}
-            <Button
-              type="submit"
-              size="touch"
-              variant="outline"
-              disabled={busy}
-            >
-              Add equipment
-            </Button>
-          </form>
-        </section>
-        </>} {page==="exercises" && <section className="col-span-full">
-          <h3>Exercises</h3>
-          <ul>
-            {data.exercises.map((item) => (
-              <li key={item.id}>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={item.inRotation}
-                    disabled={busy}
-                    onChange={(event) => {
-                      const inRotation = event.target.checked;
-                      void run(() =>
-                        read(
-                          rest.rotation.$patch({
-                            json: { exerciseId: item.id, inRotation },
-                          }),
-                          exerciseRow,
-                        ),
-                      );
-                    }}
-                  />{" "}
-                  {item.name} <small>In rotation</small>
-                </label>
-                <Photos target={{ kind: "exercise", parentId: item.id }} />
-              </li>
-            ))}
-          </ul>
-          <form
-            onSubmit={(event) =>
-              submit(event, (input) =>
-                read(
-                  rest.exercises.$post({
-                    json: exerciseInput.parse({
-                      name: field(input, "name"),
-                      machineTypeId: field(input, "machineTypeId"),
-                      inRotation: input.has("rotation"),
-                      muscleIds: input.getAll("muscle"),
-                    }),
-                  }),
-                  exercise,
-                ),
-              )
-            }
-          >
-            <label>
-              Exercise name
-              <input name="name" required maxLength={100} />
-            </label>
-            <label>
-              Equipment type
-              <select name="machineTypeId" required>
-                <option value="">Choose equipment</option>
-                {data.machineTypes.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
+              <Button
+                type="submit"
+                size="touch"
+                variant="outline"
+                disabled={busy}
+              >
+                Add gym
+              </Button>
+            </form>
+          </section>
+        )}
+        {page === "equipment" && (
+          <>
+            <section>
+              <h3>Machines</h3>
+              <ul>
+                {data.machines.map((item) => (
+                  <li key={item.id}>
+                    {item.name} ·{" "}
+                    {data.gyms.find((gym) => gym.id === item.gymId)?.name}
+                  </li>
                 ))}
-              </select>
-            </label>
-            <fieldset>
-              <legend>Muscle groups</legend>
-              <div className="checks">
-                {data.muscles.map((item) => (
-                  <label className="checkbox" key={item.id}>
-                    <input type="checkbox" name="muscle" value={item.id} />
-                    {item.name}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <label className="checkbox">
-              <input type="checkbox" name="rotation" defaultChecked /> In
-              rotation
-            </label>
-            <Button
-              type="submit"
-              size="touch"
-              variant="outline"
-              disabled={busy || !data.machineTypes.length}
-            >
-              Add exercise
-            </Button>
-          </form>
-        </section>
-        } {page==="settings" && <section>
-          <h3>Muscle priorities</h3>
-          <div className="priority-list">
-            {data.muscles.map((item) => (
-              <label key={item.id}>
-                {item.name}
-                <select
-                  aria-label={`${item.name} priority`}
-                  disabled={busy}
-                  value={
-                    data.priorities.find((row) => row.muscleId === item.id)
-                      ?.priority ?? 0
-                  }
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    void run(() =>
-                      read(
-                        rest.priorities.$put({
-                          json: { muscleId: item.id, priority: value },
+              </ul>
+              <form
+                onSubmit={(event) =>
+                  submit(event, (input) =>
+                    read(
+                      rest.machines.$post({
+                        json: machineInput.parse({
+                          name: field(input, "name"),
+                          gymId: field(input, "gymId"),
+                          machineTypeId: field(input, "machineTypeId"),
                         }),
-                        priority,
-                      ),
-                    );
-                  }}
+                      }),
+                      machine,
+                    ),
+                  )
+                }
+              >
+                <label>
+                  Machine name
+                  <input name="name" required maxLength={100} />
+                </label>
+                <label>
+                  Gym
+                  <select name="gymId" required defaultValue={gymId}>
+                    <option value="">Choose gym</option>
+                    {data.gyms.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Equipment type
+                  <select name="machineTypeId" required>
+                    <option value="">Choose equipment</option>
+                    {catalog.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button
+                  type="submit"
+                  size="touch"
+                  variant="outline"
+                  disabled={busy || !data.gyms.length || !catalog.length}
                 >
-                  {[0, 1, 2, 3, 4, 5].map((number) => (
-                    <option key={number}>{number}</option>
+                  Add machine
+                </Button>
+              </form>
+            </section>
+            <section>
+              <h3>Equipment types</h3>
+              {gymId && (
+                <p>
+                  New equipment types are shared. Add a machine here to use one
+                  at this gym.
+                </p>
+              )}
+              <ul>
+                {data.machineTypes.map((item) => (
+                  <li key={item.id}>
+                    {item.name}{" "}
+                    <Photos
+                      target={{ kind: "machine-type", parentId: item.id }}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <form
+                onSubmit={(event) =>
+                  submit(event, (input) =>
+                    read(
+                      rest["machine-types"].$post({
+                        json: machineTypeInput.parse({
+                          name: field(input, "name"),
+                          settings:
+                            kind === "linear"
+                              ? {
+                                  kind,
+                                  min: Number(field(input, "min")),
+                                  max: Number(field(input, "max")),
+                                  increment: Number(field(input, "increment")),
+                                }
+                              : kind === "custom"
+                                ? {
+                                    kind,
+                                    weights: field(input, "weights")
+                                      .split(",")
+                                      .map((part) =>
+                                        part.trim() ? Number(part) : Number.NaN,
+                                      ),
+                                  }
+                                : { kind },
+                        }),
+                      }),
+                      machineType,
+                    ),
+                  )
+                }
+              >
+                <label>
+                  Equipment name
+                  <input
+                    name="name"
+                    required
+                    maxLength={100}
+                    placeholder="Cable stack"
+                  />
+                </label>
+                <label>
+                  Measurement
+                  <select
+                    value={kind}
+                    onChange={(event) => setKind(event.target.value)}
+                  >
+                    <option value="linear">Even weight increments</option>
+                    <option value="custom">Custom weights</option>
+                    <option value="cardio">Time and distance</option>
+                    <option value="timed">Time only</option>
+                  </select>
+                </label>
+                {kind === "linear" && (
+                  <div className="field-row">
+                    <label>
+                      Min
+                      <input
+                        type="number"
+                        name="min"
+                        required
+                        min={0}
+                        step="0.01"
+                        defaultValue={5}
+                      />
+                    </label>
+                    <label>
+                      Max
+                      <input
+                        type="number"
+                        name="max"
+                        required
+                        min={0}
+                        step="0.01"
+                        defaultValue={100}
+                      />
+                    </label>
+                    <label>
+                      Step
+                      <input
+                        type="number"
+                        name="increment"
+                        required
+                        min="0.01"
+                        step="0.01"
+                        defaultValue={5}
+                      />
+                    </label>
+                  </div>
+                )}
+                {kind === "custom" && (
+                  <label>
+                    Weights, in ascending order
+                    <input name="weights" required placeholder="5, 10, 20" />
+                  </label>
+                )}
+                <Button
+                  type="submit"
+                  size="touch"
+                  variant="outline"
+                  disabled={busy}
+                >
+                  Add equipment
+                </Button>
+              </form>
+            </section>
+          </>
+        )}{" "}
+        {page === "exercises" && (
+          <section className="col-span-full">
+            <h3>Exercises</h3>
+            <ul>
+              {data.exercises.map((item) => (
+                <li key={item.id}>
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={item.inRotation}
+                      disabled={busy}
+                      onChange={(event) => {
+                        const inRotation = event.target.checked;
+                        void run(() =>
+                          read(
+                            rest.rotation.$patch({
+                              json: { exerciseId: item.id, inRotation },
+                            }),
+                            exerciseRow,
+                          ),
+                        );
+                      }}
+                    />{" "}
+                    {item.name} <small>In rotation</small>
+                  </label>
+                  <Photos target={{ kind: "exercise", parentId: item.id }} />
+                </li>
+              ))}
+            </ul>
+            <form
+              onSubmit={(event) =>
+                submit(event, (input) =>
+                  read(
+                    rest.exercises.$post({
+                      json: exerciseInput.parse({
+                        name: field(input, "name"),
+                        machineTypeId: field(input, "machineTypeId"),
+                        inRotation: input.has("rotation"),
+                        muscleIds: input.getAll("muscle"),
+                      }),
+                    }),
+                    exercise,
+                  ),
+                )
+              }
+            >
+              <label>
+                Exercise name
+                <input name="name" required maxLength={100} />
+              </label>
+              <label>
+                Equipment type
+                <select name="machineTypeId" required>
+                  <option value="">Choose equipment</option>
+                  {data.machineTypes.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
                   ))}
                 </select>
               </label>
-            ))}
-          </div>
-        </section>
-      }
-      {page==="settings" && <section>
-        <h3 className="access-heading">
-          <KeyRound size={17} /> API and MCP access
-        </h3>
-        <p>
-          Use your access token as a Bearer credential. Creating a token
-          replaces the previous one.
-        </p>
-        <div className="access-actions">
-          <Button
-            size="touch"
-            variant="outline"
-            disabled={busy}
-            type="button"
-            onClick={() => {
-              void run(async () => {
-                const result = await read(
-                  api.frontend.token.$post(),
-                  tokenResult,
-                );
-                setToken(result.token);
-              }, false);
-            }}
-          >
-            Create token
-          </Button>
-          <button
-            className="text-button"
-            disabled={busy}
-            type="button"
-            onClick={() => {
-              void run(async () => {
-                await read(api.frontend.token.$delete(), ok);
-                setToken("");
-                setNotice("Access token revoked");
-              }, false);
-            }}
-          >
-            Revoke token
-          </button>
-        </div>
-        {token && (
-          <label>
-            Copy your token
-            <input
-              readOnly
-              value={token}
-              onFocus={(event) => event.currentTarget.select()}
-            />
-          </label>
+              <fieldset>
+                <legend>Muscle groups</legend>
+                <div className="checks">
+                  {data.muscles.map((item) => (
+                    <label className="checkbox" key={item.id}>
+                      <input type="checkbox" name="muscle" value={item.id} />
+                      {item.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="checkbox">
+                <input type="checkbox" name="rotation" defaultChecked /> In
+                rotation
+              </label>
+              <Button
+                type="submit"
+                size="touch"
+                variant="outline"
+                disabled={busy || !data.machineTypes.length}
+              >
+                Add exercise
+              </Button>
+            </form>
+          </section>
+        )}{" "}
+        {page === "settings" && (
+          <section>
+            <h3>Muscle priorities</h3>
+            <div className="priority-list">
+              {data.muscles.map((item) => (
+                <label key={item.id}>
+                  {item.name}
+                  <select
+                    aria-label={`${item.name} priority`}
+                    disabled={busy}
+                    value={
+                      data.priorities.find((row) => row.muscleId === item.id)
+                        ?.priority ?? 0
+                    }
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      void run(() =>
+                        read(
+                          rest.priorities.$put({
+                            json: { muscleId: item.id, priority: value },
+                          }),
+                          priority,
+                        ),
+                      );
+                    }}
+                  >
+                    {[0, 1, 2, 3, 4, 5].map((number) => (
+                      <option key={number}>{number}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </section>
         )}
-        {notice && <p role="status">{notice}</p>}
-      </section>}
+        {page === "settings" && (
+          <section>
+            <h3 className="access-heading">
+              <KeyRound size={17} /> API and MCP access
+            </h3>
+            <p>
+              Use your access token as a Bearer credential. Creating a token
+              replaces the previous one.
+            </p>
+            <div className="access-actions">
+              <Button
+                size="touch"
+                variant="outline"
+                disabled={busy}
+                type="button"
+                onClick={() => {
+                  void run(async () => {
+                    const result = await read(
+                      api.frontend.token.$post(),
+                      tokenResult,
+                    );
+                    setToken(result.token);
+                  }, false);
+                }}
+              >
+                Create token
+              </Button>
+              <button
+                className="text-button"
+                disabled={busy}
+                type="button"
+                onClick={() => {
+                  void run(async () => {
+                    await read(api.frontend.token.$delete(), ok);
+                    setToken("");
+                    setNotice("Access token revoked");
+                  }, false);
+                }}
+              >
+                Revoke token
+              </button>
+            </div>
+            {token && (
+              <label>
+                Copy your token
+                <input
+                  readOnly
+                  value={token}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </label>
+            )}
+            {notice && <p role="status">{notice}</p>}
+          </section>
+        )}
       </div>
     </div>
   );
