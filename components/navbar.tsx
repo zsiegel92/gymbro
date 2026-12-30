@@ -1,20 +1,67 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { authPost, EmailSignIn } from "./email-sign-in";
 import { Button } from "./ui/button";
 
+const trainingLinks = [
+  ["/workout", "Workout"],
+  ["/gyms", "Gyms"],
+  ["/equipment", "Equipment"],
+  ["/exercises", "Exercises"],
+  ["/history", "History"],
+  ["/settings", "Settings"],
+];
+
 export function Navbar({
   email,
+  training = false,
 }: {
   email: string | null;
+  training?: boolean;
 }) {
+  const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const links = [...(training ? trainingLinks : []), ["/api/docs", "API docs"]];
+  function navigationLinks() {
+    return links.map(([href, label]) => {
+      if (!href) return null;
+      const active =
+        pathname === href ||
+        (href === "/gyms" && pathname.startsWith("/gyms/"));
+      return (
+        <Link
+          key={href}
+          className="nav-link aria-[current=page]:font-semibold aria-[current=page]:underline"
+          href={href}
+          aria-current={active ? "page" : undefined}
+          onClick={() => setMenuOpen(false)}
+        >
+          {label}
+        </Link>
+      );
+    });
+  }
+
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
 
   async function signOut() {
     setBusy(true);
@@ -45,12 +92,35 @@ export function Navbar({
             gym<span className="accent">bro</span>
           </span>
         </Link>
-        <nav aria-label="Main navigation">
-          <Link className="nav-link" href="/api/docs">
-            API docs
-          </Link>
+        <nav
+          aria-label="Main navigation"
+          className={training ? "hidden! lg:flex!" : undefined}
+        >
+          {navigationLinks()}
+        </nav>
+        <div className="flex min-w-0 items-center gap-2">
+          {training && (
+            <Button
+              ref={menuButton}
+              className="nav-button shrink-0 lg:hidden"
+              variant="outline"
+              aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+              aria-controls="compact-navigation"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              <Image
+                src="/brand/navbar.svg"
+                alt=""
+                width={26}
+                height={26}
+                unoptimized
+              />
+              {menuOpen ? <X /> : <Menu className="max-[400px]:hidden" />}
+            </Button>
+          )}
           <Button
-            className="nav-button"
+            className="nav-button min-w-0 shrink"
             variant={email ? "outline" : "default"}
             onClick={() => {
               if (email) void signOut();
@@ -59,11 +129,26 @@ export function Navbar({
             disabled={busy}
             aria-expanded={email ? undefined : open}
           >
-            {email && <span className="nav-email">{email}</span>}
+            {email && (
+              <span className="nav-email max-[400px]:max-w-12!" title={email}>
+                {email}
+              </span>
+            )}
             {email ? "Log out" : "Sign in"} {!email && <ArrowRight size={15} />}
           </Button>
-        </nav>
+        </div>
       </div>
+      {training && (
+        <nav
+          id="compact-navigation"
+          aria-label="Main navigation"
+          className={
+            menuOpen ? "auth-panel panel lg:hidden! [&_a]:py-2" : "hidden!"
+          }
+        >
+          {navigationLinks()}
+        </nav>
+      )}
       {open && !email && <EmailSignIn className="auth-panel panel" />}
       {email && error && (
         <p className="auth-panel panel error" role="alert">

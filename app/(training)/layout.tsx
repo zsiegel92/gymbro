@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/navbar";
@@ -12,16 +11,8 @@ export default async function TrainingLayout({
   const person = await trainingPerson();
   return (
     <>
-      <Navbar email={person.email} />
+      <Navbar email={person.email} training />
       <main className="shell dashboard">
-        <nav className="mb-5 flex-wrap" aria-label="Training">
-          <Link href="/workout">Workout</Link>
-          <Link href="/gyms">Gyms</Link>
-          <Link href="/equipment">Equipment</Link>
-          <Link href="/exercises">Exercises</Link>
-          <Link href="/history">History</Link>
-          <Link href="/settings">Settings</Link>
-        </nav>
         <NuqsAdapter>{children}</NuqsAdapter>
       </main>
     </>
