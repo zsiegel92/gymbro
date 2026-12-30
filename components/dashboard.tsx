@@ -214,7 +214,9 @@ export function Dashboard() {
                         <small>
                           {item.performance.kind === "strength"
                             ? `${item.performance.weight} × ${item.performance.reps}`
-                            : `${item.performance.seconds}s · ${item.performance.meters}m`}
+                            : item.performance.kind === "cardio"
+                              ? `${item.performance.seconds}s · ${item.performance.meters}m`
+                              : `${item.performance.seconds}s`}
                         </small>
                       </li>
                     ))}

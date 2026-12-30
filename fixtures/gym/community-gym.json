@@ -1,0 +1,361 @@
+{
+  "name": "My Gym",
+  "equipment": {
+    "dumbbells": {
+      "name": "Dumbbells and free benches",
+      "machineName": "Dumbbell rack and benches",
+      "settings": {
+        "kind": "linear",
+        "min": 5,
+        "max": 50,
+        "increment": 5
+      },
+      "image": "dumbbells.webp"
+    },
+    "smith": {
+      "name": "Smith machine",
+      "machineName": "Smith machine",
+      "settings": {
+        "kind": "linear",
+        "min": 0,
+        "max": 250,
+        "increment": 5
+      },
+      "image": "smith.webp"
+    },
+    "treadmill": {
+      "name": "Treadmill",
+      "machineName": "Treadmill",
+      "settings": {
+        "kind": "cardio"
+      },
+      "image": "treadmill.webp"
+    },
+    "elliptical": {
+      "name": "Elliptical",
+      "machineName": "Elliptical",
+      "settings": {
+        "kind": "cardio"
+      },
+      "image": "elliptical.webp"
+    },
+    "bike": {
+      "name": "Stationary bike",
+      "machineName": "Stationary bike",
+      "settings": {
+        "kind": "cardio"
+      },
+      "image": "bike.webp"
+    },
+    "cable": {
+      "name": "Cable station",
+      "machineName": "Dual cable station",
+      "settings": {
+        "kind": "custom",
+        "weights": [20, 35, 40, 45, 50, 55, 60, 65, 70, 75]
+      },
+      "image": "cable.webp"
+    },
+    "bench": {
+      "name": "Free bench",
+      "machineName": "Free bench",
+      "settings": {
+        "kind": "custom",
+        "weights": [0]
+      },
+      "image": "bench.webp"
+    },
+    "leg": {
+      "name": "Leg extension and curl machine",
+      "machineName": "Leg extension and curl machine",
+      "settings": {
+        "kind": "linear",
+        "min": 10,
+        "max": 150,
+        "increment": 10
+      },
+      "image": "leg.webp"
+    },
+    "row-pulldown": {
+      "name": "Seated row and lat pulldown machine",
+      "machineName": "Seated row and lat pulldown machine",
+      "settings": {
+        "kind": "linear",
+        "min": 10,
+        "max": 150,
+        "increment": 10
+      },
+      "image": "row-pulldown.webp"
+    },
+    "chest-press": {
+      "name": "Chest press machine",
+      "machineName": "Chest press machine",
+      "settings": {
+        "kind": "linear",
+        "min": 10,
+        "max": 150,
+        "increment": 10
+      },
+      "image": "chest-press.webp"
+    },
+    "pullup": {
+      "name": "Pull-up bar",
+      "machineName": "Pull-up bar",
+      "settings": {
+        "kind": "custom",
+        "weights": [0]
+      },
+      "image": "pullup.webp"
+    },
+    "rower": {
+      "name": "Rowing machine",
+      "machineName": "Rowing machine",
+      "settings": {
+        "kind": "cardio"
+      },
+      "image": "rower.webp"
+    },
+    "medicine-ball": {
+      "name": "Medicine balls",
+      "machineName": "Medicine ball rack",
+      "settings": {
+        "kind": "custom",
+        "weights": [8, 10, 12, 15, 20, 25]
+      },
+      "image": "medicine-ball.webp"
+    },
+    "kettlebell": {
+      "name": "Kettlebells",
+      "machineName": "Kettlebell rack",
+      "settings": {
+        "kind": "custom",
+        "weights": [20]
+      },
+      "image": "kettlebell.webp"
+    },
+    "bodyweight": {
+      "name": "Bodyweight station",
+      "machineName": "Open floor space",
+      "settings": {
+        "kind": "custom",
+        "weights": [0]
+      },
+      "image": "bodyweight.webp"
+    },
+    "floor-hold": {
+      "name": "Timed bodyweight station",
+      "machineName": "Open floor timed station",
+      "settings": {
+        "kind": "timed"
+      },
+      "image": "bodyweight.webp"
+    }
+  },
+  "exercises": {
+    "dumbbell-bench-press": {
+      "name": "Dumbbell bench press",
+      "equipment": "dumbbells",
+      "muscleIds": ["chest", "shoulders", "triceps"]
+    },
+    "incline-dumbbell-press": {
+      "name": "Incline dumbbell press",
+      "equipment": "dumbbells",
+      "muscleIds": ["chest", "shoulders", "triceps"]
+    },
+    "dumbbell-shoulder-press": {
+      "name": "Dumbbell shoulder press",
+      "equipment": "dumbbells",
+      "muscleIds": ["shoulders", "triceps"]
+    },
+    "dumbbell-row": {
+      "name": "One-arm dumbbell row",
+      "equipment": "dumbbells",
+      "muscleIds": ["upper-back", "lats", "biceps"]
+    },
+    "dumbbell-lateral-raise": {
+      "name": "Dumbbell lateral raise",
+      "equipment": "dumbbells",
+      "muscleIds": ["shoulders"]
+    },
+    "dumbbell-biceps-curl": {
+      "name": "Dumbbell biceps curl",
+      "equipment": "dumbbells",
+      "muscleIds": ["biceps"]
+    },
+    "hammer-curl": {
+      "name": "Hammer curl",
+      "equipment": "dumbbells",
+      "muscleIds": ["biceps"]
+    },
+    "dumbbell-triceps-extension": {
+      "name": "Overhead dumbbell triceps extension",
+      "equipment": "dumbbells",
+      "muscleIds": ["triceps"]
+    },
+    "goblet-squat": {
+      "name": "Dumbbell goblet squat",
+      "equipment": "dumbbells",
+      "muscleIds": ["quads", "glutes", "core"]
+    },
+    "dumbbell-romanian-deadlift": {
+      "name": "Dumbbell Romanian deadlift",
+      "equipment": "dumbbells",
+      "muscleIds": ["hamstrings", "glutes", "core"]
+    },
+    "dumbbell-reverse-lunge": {
+      "name": "Dumbbell reverse lunge",
+      "equipment": "dumbbells",
+      "muscleIds": ["quads", "glutes", "hamstrings"]
+    },
+    "dumbbell-calf-raise": {
+      "name": "Dumbbell calf raise",
+      "equipment": "dumbbells",
+      "muscleIds": ["calves"]
+    },
+    "smith-squat": {
+      "name": "Smith machine squat",
+      "equipment": "smith",
+      "muscleIds": ["quads", "glutes"]
+    },
+    "smith-bench-press": {
+      "name": "Smith machine bench press",
+      "equipment": "smith",
+      "muscleIds": ["chest", "shoulders", "triceps"]
+    },
+    "smith-romanian-deadlift": {
+      "name": "Smith machine Romanian deadlift",
+      "equipment": "smith",
+      "muscleIds": ["hamstrings", "glutes"]
+    },
+    "treadmill-walk": {
+      "name": "Treadmill walk",
+      "equipment": "treadmill",
+      "muscleIds": ["calves", "quads", "glutes"]
+    },
+    "treadmill-run": {
+      "name": "Treadmill run",
+      "equipment": "treadmill",
+      "muscleIds": ["calves", "quads", "hamstrings", "glutes"]
+    },
+    "elliptical": {
+      "name": "Elliptical workout",
+      "equipment": "elliptical",
+      "muscleIds": ["quads", "glutes", "calves"]
+    },
+    "stationary-bike": {
+      "name": "Stationary bike ride",
+      "equipment": "bike",
+      "muscleIds": ["quads", "glutes", "calves"]
+    },
+    "cable-fly": {
+      "name": "Two-arm cable fly",
+      "equipment": "cable",
+      "muscleIds": ["chest", "shoulders"]
+    },
+    "single-arm-cable-fly": {
+      "name": "Single-arm cable fly",
+      "equipment": "cable",
+      "muscleIds": ["chest", "shoulders", "core"]
+    },
+    "rope-triceps-pushdown": {
+      "name": "Rope triceps pushdown",
+      "equipment": "cable",
+      "muscleIds": ["triceps"]
+    },
+    "straight-bar-pushdown": {
+      "name": "Straight-bar triceps pushdown",
+      "equipment": "cable",
+      "muscleIds": ["triceps"]
+    },
+    "cable-curl": {
+      "name": "Straight-bar cable curl",
+      "equipment": "cable",
+      "muscleIds": ["biceps"]
+    },
+    "cable-face-pull": {
+      "name": "Rope face pull",
+      "equipment": "cable",
+      "muscleIds": ["shoulders", "upper-back"]
+    },
+    "leg-extension": {
+      "name": "Leg extension",
+      "equipment": "leg",
+      "muscleIds": ["quads"]
+    },
+    "seated-leg-curl": {
+      "name": "Seated leg curl",
+      "equipment": "leg",
+      "muscleIds": ["hamstrings"]
+    },
+    "seated-cable-row": {
+      "name": "Seated cable row",
+      "equipment": "row-pulldown",
+      "muscleIds": ["lats", "upper-back", "biceps"]
+    },
+    "lat-pulldown": {
+      "name": "Lat pulldown",
+      "equipment": "row-pulldown",
+      "muscleIds": ["lats", "biceps", "upper-back"]
+    },
+    "machine-chest-press": {
+      "name": "Machine chest press",
+      "equipment": "chest-press",
+      "muscleIds": ["chest", "shoulders", "triceps"]
+    },
+    "pull-up": {
+      "name": "Pull-up",
+      "equipment": "pullup",
+      "muscleIds": ["lats", "biceps", "upper-back"]
+    },
+    "chin-up": {
+      "name": "Chin-up",
+      "equipment": "pullup",
+      "muscleIds": ["biceps", "lats", "upper-back"]
+    },
+    "rowing": {
+      "name": "Indoor rowing",
+      "equipment": "rower",
+      "muscleIds": ["quads", "hamstrings", "glutes", "upper-back", "lats"]
+    },
+    "medicine-ball-slam": {
+      "name": "Medicine ball slam",
+      "equipment": "medicine-ball",
+      "muscleIds": ["core", "lats", "shoulders"]
+    },
+    "medicine-ball-russian-twist": {
+      "name": "Medicine ball Russian twist",
+      "equipment": "medicine-ball",
+      "muscleIds": ["core"]
+    },
+    "kettlebell-swing": {
+      "name": "Kettlebell swing",
+      "equipment": "kettlebell",
+      "muscleIds": ["glutes", "hamstrings", "core"]
+    },
+    "kettlebell-goblet-squat": {
+      "name": "Kettlebell goblet squat",
+      "equipment": "kettlebell",
+      "muscleIds": ["quads", "glutes", "core"]
+    },
+    "push-up": {
+      "name": "Push-up",
+      "equipment": "bodyweight",
+      "muscleIds": ["chest", "shoulders", "triceps", "core"]
+    },
+    "plank": {
+      "name": "Plank",
+      "equipment": "floor-hold",
+      "muscleIds": ["core"]
+    },
+    "bodyweight-squat": {
+      "name": "Bodyweight squat",
+      "equipment": "bodyweight",
+      "muscleIds": ["quads", "glutes"]
+    },
+    "bench-step-up": {
+      "name": "Bench step-up",
+      "equipment": "bench",
+      "muscleIds": ["quads", "glutes"]
+    }
+  }
+}

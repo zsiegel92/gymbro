@@ -1,0 +1,332 @@
+{
+  "bodyweight-squat": {
+    "author": "Goulart",
+    "changes": "Video still extracted, resized, and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/615/view",
+    "file": "exercises/bodyweight-squat.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-video/615/341081aa-218d-4011-8e71-fe3ffde3a20e.mp4",
+    "title": "Squats"
+  },
+  "cable-curl": {
+    "author": "Everkinetic",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/95/view",
+    "file": "exercises/cable-curl.webp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://wger.de/media/exercise-images/129/Standing-biceps-curl-1.png",
+    "title": "Biceps Curl With Cable"
+  },
+  "cable-face-pull": {
+    "author": "Goulart",
+    "changes": "Video still extracted, resized, and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/222/view",
+    "file": "exercises/cable-face-pull.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-video/222/8cce1853-e034-4953-8c41-0ba52b4442e7.mp4",
+    "title": "Facepull"
+  },
+  "cable-fly": {
+    "author": "Everkinetic",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/237/view",
+    "file": "exercises/cable-fly.webp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://wger.de/media/exercise-images/122/Incline-cable-flyes-1.png",
+    "title": "Fly With Cable"
+  },
+  "chin-up": {
+    "author": "Everkinetic",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/152/view",
+    "file": "exercises/chin-up.webp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://wger.de/media/exercise-images/152/6c1a7459-266d-491a-bd50-7cbaea2bc771.png",
+    "title": "Chin Up"
+  },
+  "dumbbell-bench-press": {
+    "author": "Everkinetic",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/75/view",
+    "file": "exercises/dumbbell-bench-press.webp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://wger.de/media/exercise-images/97/Dumbbell-bench-press-1.png",
+    "title": "Benchpress Dumbbells"
+  },
+  "dumbbell-biceps-curl": {
+    "author": "Everkinetic",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/92/view",
+    "file": "exercises/dumbbell-biceps-curl.webp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://wger.de/media/exercise-images/81/Biceps-curl-1.png",
+    "title": "Biceps Curls With Dumbbell"
+  },
+  "dumbbell-calf-raise": {
+    "author": "AlucardEvil40",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1620/view",
+    "file": "exercises/dumbbell-calf-raise.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://training.fit/exercise/seated-dumbbell-calf-raise/",
+    "title": "seated-dumbbell-calf-raise"
+  },
+  "dumbbell-lateral-raise": {
+    "author": "Everkinetic",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/348/view",
+    "file": "exercises/dumbbell-lateral-raise.webp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://wger.de/media/exercise-images/148/lateral-dumbbell-raises-large-2.png",
+    "title": "Lateral Raises"
+  },
+  "dumbbell-reverse-lunge": {
+    "author": "AlucardEvil40",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1651/view",
+    "file": "exercises/dumbbell-reverse-lunge.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/1651/04ab2679-a04d-4d05-9c85-0d36e898328c.webp",
+    "title": "Dumbbell Rear Lunge"
+  },
+  "dumbbell-romanian-deadlift": {
+    "author": "AlucardEvil40",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1652/view",
+    "file": "exercises/dumbbell-romanian-deadlift.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/1652/0306c8c0-70cc-45d4-92de-6fa72ceaa834.webp",
+    "title": "Dumbbell Romanian Deadlift"
+  },
+  "dumbbell-row": {
+    "author": "Franpol",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/81/view",
+    "file": "exercises/dumbbell-row.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/81/a751a438-ae2d-4751-8d61-cef0e9292174.png",
+    "title": "Bent Over Dumbbell Rows (Single Arm)"
+  },
+  "dumbbell-shoulder-press": {
+    "author": "Everkinetic",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/567/view",
+    "file": "exercises/dumbbell-shoulder-press.webp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://wger.de/media/exercise-images/123/dumbbell-shoulder-press-large-1.png",
+    "title": "Shoulder Press, Dumbbells"
+  },
+  "dumbbell-triceps-extension": {
+    "author": "Goulart",
+    "changes": "Video still extracted, resized, and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/211/view",
+    "file": "exercises/dumbbell-triceps-extension.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-video/211/12fa59a1-5578-4b5c-bb23-f71bc98afa09.MP4",
+    "title": "Dumbbell Triceps Extension"
+  },
+  "goblet-squat": {
+    "author": "philip",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/203/view",
+    "file": "exercises/goblet-squat.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/203/1c052351-2af0-4227-aeb0-244008e4b0a8.jpeg",
+    "title": "Dumbbell Goblet Squat"
+  },
+  "hammer-curl": {
+    "author": "Everkinetic",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/272/view",
+    "file": "exercises/hammer-curl.webp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://wger.de/media/exercise-images/86/Bicep-hammer-curl-1.png",
+    "title": "Hammer Curls"
+  },
+  "incline-dumbbell-press": {
+    "author": "Everkinetic",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/537/view",
+    "file": "exercises/incline-dumbbell-press.webp",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://wger.de/media/exercise-images/16/Incline-press-1.png",
+    "title": "Incline Bench Press - Dumbbell"
+  },
+  "kettlebell-swing": {
+    "author": "wger contributors",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/960/view",
+    "file": "exercises/kettlebell-swing.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/960/da4d0560-da89-4bb5-b91f-746458fb04ad.png",
+    "title": "Kettlebell Swing"
+  },
+  "lat-pulldown": {
+    "author": "Goulart",
+    "changes": "Video still extracted, resized, and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/355/view",
+    "file": "exercises/lat-pulldown.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-video/355/f4e760e3-bc34-4aa1-a1b4-650a07338377.mp4",
+    "title": "Lat Pull Down (Straight Back)"
+  },
+  "leg-extension": {
+    "author": "gustavo5",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/369/view",
+    "file": "exercises/leg-extension.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/369/3f31c84f-a6d9-4476-924e-c3766f006798.webp",
+    "title": "Leg Extension"
+  },
+  "machine-chest-press": {
+    "author": "roneydya",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/129/view",
+    "file": "exercises/machine-chest-press.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/129/b263c968-e067-4750-916a-d8758a7df23e.webp",
+    "title": "machine chess press"
+  },
+  "medicine-ball-russian-twist": {
+    "author": "clafal",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1089/view",
+    "file": "exercises/medicine-ball-russian-twist.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/1089/49f51716-535d-41dd-aeb5-cff5bb906bc1.jpeg",
+    "title": "Medicine ball twist"
+  },
+  "plank": {
+    "author": "utkb",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/458/view",
+    "file": "exercises/plank.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/458/b7bd9c28-9f1d-4647-bd17-ab6a3adf5770.png",
+    "title": "Plank"
+  },
+  "pull-up": {
+    "author": "Imobard",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/475/view",
+    "file": "exercises/pull-up.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/475/b0554016-16fd-4dbe-be47-a2a17d16ae0e.jpg",
+    "title": "Pull-ups"
+  },
+  "push-up": {
+    "author": "Settebello",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1551/view",
+    "file": "exercises/push-up.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/1551/a6a9e561-3965-45c6-9f2b-ee671e1a3a45.png",
+    "title": "Push-Up"
+  },
+  "rope-triceps-pushdown": {
+    "author": "nishant0712",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1900/view",
+    "file": "exercises/rope-triceps-pushdown.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/1900/a8243245-8f8f-4e2b-93ca-694d416cb11d.png",
+    "title": "Tricep Rope Pushdowns"
+  },
+  "seated-cable-row": {
+    "author": "Franpol",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1117/view",
+    "file": "exercises/seated-cable-row.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/1117/2555c4c3-a84d-47db-b83b-cbf721f12e45.png",
+    "title": "Seated Cable Row"
+  },
+  "seated-leg-curl": {
+    "author": "gustavo5",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/366/view",
+    "file": "exercises/seated-leg-curl.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/366/f6f9b3c7-0039-4e59-b764-571d290e72ec.webp",
+    "title": "Leg Curls (sitting)"
+  },
+  "smith-squat": {
+    "author": "Goulart",
+    "changes": "Video still extracted, resized, and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/341/view",
+    "file": "exercises/smith-squat.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-video/341/cef007d0-38a1-4534-a7f9-bed5309e0c95.mp4",
+    "title": "Squats on Multipress"
+  },
+  "stationary-bike": {
+    "author": "wger contributors",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1618/view",
+    "file": "exercises/stationary-bike.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/1618/c18baedc-ff98-4fb2-b4f5-38a05c12f637.png",
+    "title": "Bicicleta estatica"
+  },
+  "straight-bar-pushdown": {
+    "author": "Goulart",
+    "changes": "Video still extracted, resized, and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/660/view",
+    "file": "exercises/straight-bar-pushdown.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-video/660/8dd24e01-ea03-4140-9ffd-361f74ebe38f.MP4",
+    "title": "Triceps Extensions on Cable With Bar"
+  },
+  "treadmill-run": {
+    "author": "wger contributors",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1615/view",
+    "file": "exercises/treadmill-run.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/1615/7792295c-83b6-4ea8-9353-ce02f0ad2559.jpg",
+    "title": "Treadmill"
+  },
+  "treadmill-walk": {
+    "author": "wger contributors",
+    "changes": "Resized and converted to WebP",
+    "exerciseSource": "https://wger.de/en/exercise/1615/view",
+    "file": "exercises/treadmill-walk.webp",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://wger.de/media/exercise-images/1615/7792295c-83b6-4ea8-9353-ce02f0ad2559.jpg",
+    "title": "Treadmill"
+  }
+}

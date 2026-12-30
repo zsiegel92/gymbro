@@ -336,6 +336,7 @@ export function GymSetup({
                 <option value="linear">Even weight increments</option>
                 <option value="custom">Custom weights</option>
                 <option value="cardio">Time and distance</option>
+                <option value="timed">Time only</option>
               </select>
             </label>
             {kind === "linear" && (

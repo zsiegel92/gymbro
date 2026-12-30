@@ -79,7 +79,7 @@ export async function recordSet(
     if (
       performance.kind === "strength"
         ? !weights(config).includes(performance.weight)
-        : config.kind !== "cardio"
+        : config.kind !== performance.kind
     ) {
       throw new ApiError(400, "Set does not match the exercise equipment");
     }

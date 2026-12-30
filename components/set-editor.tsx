@@ -11,8 +11,8 @@ import {
 import { useRef, useState } from "react";
 import { type Settings, weights } from "@/lib/gym/schemas";
 import {
-  cardio,
   type Performance,
+  performance,
   type StrengthPerformance,
 } from "@/lib/workouts/schemas";
 
@@ -161,15 +161,15 @@ export function SetEditor({
   onDone: (value: Performance) => void;
 }) {
   const [value, setValue] = useState(baseline);
-  if (value.kind === "cardio")
+  if (value.kind !== "strength")
     return (
       <form
         className="set-editor"
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
-          const next = cardio.safeParse({
-            kind: "cardio",
+          const next = performance.safeParse({
+            kind: value.kind,
             seconds: Number(data.get("seconds")),
             meters: Number(data.get("meters")),
           });
@@ -188,17 +188,19 @@ export function SetEditor({
               defaultValue={value.seconds}
             />
           </label>
-          <label>
-            Distance (meters)
-            <input
-              required
-              type="number"
-              name="meters"
-              min={0}
-              max={1_000_000}
-              defaultValue={value.meters}
-            />
-          </label>
+          {value.kind === "cardio" && (
+            <label>
+              Distance (meters)
+              <input
+                required
+                type="number"
+                name="meters"
+                min={0}
+                max={1_000_000}
+                defaultValue={value.meters}
+              />
+            </label>
+          )}
         </div>
         <button className="primary" type="submit" disabled={pending}>
           Done

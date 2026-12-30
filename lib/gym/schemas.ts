@@ -31,6 +31,7 @@ export const settings = z.discriminatedUnion("kind", [
       "Weights must be in ascending order",
     ),
   z.object({ kind: z.literal("cardio") }),
+  z.object({ kind: z.literal("timed") }),
 ]);
 const namedEntity = z.object({ id, name });
 export const gym = namedEntity;
@@ -108,7 +109,7 @@ export type PhotoInput = z.infer<typeof photoInput>;
 export type PhotoRef = Pick<PhotoInput, "kind" | "parentId">;
 
 export function weights(value: Settings): number[] {
-  if (value.kind === "cardio") return [];
+  if (value.kind === "cardio" || value.kind === "timed") return [];
   if (value.kind === "custom") return value.weights;
   return Array.from(
     { length: Math.round((value.max - value.min) / value.increment) + 1 },

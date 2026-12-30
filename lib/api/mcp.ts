@@ -3,6 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod";
 import { withMcpUser } from "../auth/access";
 import * as gym from "../gym/queries";
+import { gymTemplateInput } from "../gym/fixtures";
 import {
   exerciseInput,
   exerciseRotation,
@@ -69,6 +70,13 @@ const serveMcp = withMcpUser(async (request, userId) => {
   );
   tool("gym_create", "Create gym", "Create a gym", gymInput, (input) =>
     gym.createGym(userId, input),
+  );
+  tool(
+    "gym_import_template",
+    "Import gym template",
+    "Add the reviewed community gym equipment, exercises, muscle links and fixture photos. Optionally suffix every name for a distinct copy.",
+    gymTemplateInput,
+    (input) => gym.importGymTemplate(userId, input),
   );
   tool(
     "equipment_define",

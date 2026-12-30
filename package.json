@@ -14,10 +14,13 @@
     "format": "biome format --write .",
     "type-check": "next typegen && tsc --noEmit",
     "test": "tsx --test lib/**/*.test.ts",
-    "db:push": "drizzle-kit push --strict",
-    "db:seed": "tsx --env-file=.env scripts/seed.ts",
-    "verify-user": "tsx --env-file=.env scripts/verify-user.ts",
-    "mcp-docs": "sh scripts/mcp-docs.sh"
+    "db:push": "tsx --env-file=.env scripts/db-command.ts push",
+    "db:seed": "tsx --env-file=.env scripts/db-command.ts seed",
+    "verify-user": "tsx --env-file=.env scripts/db-command.ts verify-user",
+    "mcp-docs": "sh scripts/mcp-docs.sh",
+    "db:seed-fixtures": "tsx --env-file=.env scripts/db-command.ts seed-fixtures",
+    "db:check-fixtures": "tsx --env-file=.env scripts/db-command.ts seed-fixtures --compare",
+    "db:verify-user": "tsx --env-file=.env scripts/db-command.ts verify-user"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

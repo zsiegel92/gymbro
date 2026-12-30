@@ -1,0 +1,137 @@
+{
+  "dumbbells": {
+    "file": "images/dumbbells.webp",
+    "title": "A pair of dumbbells.jpeg",
+    "author": "Dajo767",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:A_pair_of_dumbbells.jpeg",
+    "changes": "Resized and converted to WebP."
+  },
+  "smith": {
+    "file": "images/smith.webp",
+    "title": "Smith machine.webp",
+    "author": "Wikideas1",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Smith_machine.webp",
+    "changes": "Resized and converted to WebP."
+  },
+  "treadmill": {
+    "file": "images/treadmill.webp",
+    "title": "Treadmills.webp",
+    "author": "Wikideas1",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Treadmills.webp",
+    "changes": "Resized and converted to WebP."
+  },
+  "elliptical": {
+    "file": "images/elliptical.webp",
+    "title": "Elliptical machine.jpg",
+    "author": "Cpetro45",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Elliptical_machine.jpg",
+    "changes": "Resized and converted to WebP."
+  },
+  "bike": {
+    "file": "images/bike.webp",
+    "title": "Fahrrad-Ergometer 01 KMJ.jpg",
+    "author": "KMJ",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Fahrrad-Ergometer_01_KMJ.jpg",
+    "changes": "Resized and converted to WebP."
+  },
+  "cable": {
+    "file": "images/cable.webp",
+    "title": "Multifunctional cable and row machines in a gym.jpg",
+    "author": "sffoghorn",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Multifunctional_cable_and_row_machines_in_a_gym.jpg",
+    "changes": "Resized and converted to WebP."
+  },
+  "bench": {
+    "file": "images/bench.webp",
+    "title": "Two weight training benches.jpg",
+    "author": "Wolfgang1018",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Two_weight_training_benches.jpg",
+    "changes": "Resized and converted to WebP."
+  },
+  "leg": {
+    "file": "images/leg.webp",
+    "title": "LyingLegCurlMachineExercise.JPG",
+    "author": "GeorgeStepanek",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:LyingLegCurlMachineExercise.JPG",
+    "changes": "Resized and converted to WebP."
+  },
+  "row-pulldown": {
+    "file": "images/row-pulldown.webp",
+    "title": "Diverging Lat Pulldown Machine.jpg",
+    "author": "Teddyhtsai",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Diverging_Lat_Pulldown_Machine.jpg",
+    "changes": "Resized and converted to WebP."
+  },
+  "chest-press": {
+    "file": "images/chest-press.webp",
+    "title": "Girl doing chest press machine exercise.jpg",
+    "author": "Tyler Read",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Girl_doing_chest_press_machine_exercise.jpg",
+    "changes": "Resized and converted to WebP."
+  },
+  "pullup": {
+    "file": "images/pullup.webp",
+    "title": "Pull-up bar.JPG",
+    "author": "Santeri Viinamäki",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Pull-up_bar.JPG",
+    "changes": "Resized and converted to WebP."
+  },
+  "rower": {
+    "file": "images/rower.webp",
+    "title": "Rowing Machines.jpg",
+    "author": "U.S. Air Force / Airman 1st Class Erin Currie",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Rowing_Machines.jpg",
+    "changes": "Resized and converted to WebP."
+  },
+  "medicine-ball": {
+    "file": "images/medicine-ball.webp",
+    "title": "Medicine ball.jpg",
+    "author": "U.S. Navy / Mass Communication Specialist 3rd Class John Suits",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Medicine_ball.jpg",
+    "changes": "Resized and converted to WebP."
+  },
+  "kettlebell": {
+    "file": "images/kettlebell.webp",
+    "title": "Kettlebell.JPG",
+    "author": "Filippo Fantolini",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kettlebell.JPG",
+    "changes": "Resized and converted to WebP."
+  },
+  "bodyweight": {
+    "file": "images/bodyweight.webp",
+    "title": "Airman doing pushup.JPG",
+    "author": "U.S. Air Force / Airman 1st Class Grace Lee",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Airman_doing_pushup.JPG",
+    "changes": "Resized and converted to WebP."
+  }
+}

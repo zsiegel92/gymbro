@@ -243,3 +243,5 @@ export async function listPhotos(userId: string, { kind, parentId }: PhotoRef) {
       .limit(photoLimit),
   );
 }
+
+export { importGymTemplate, inspectGymTemplate } from "./templates/queries";

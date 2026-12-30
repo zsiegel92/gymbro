@@ -97,3 +97,17 @@ export async function oauthClientName(id: string) {
     .where(eq(oauthClient.clientId, id));
   return z.object({ name: z.string().nullable() }).optional().parse(row)?.name;
 }
+
+export async function findApprovedEmail(email: string) {
+  const [row] = await db
+    .select(fields)
+    .from(user)
+    .where(
+      and(
+        eq(user.email, email),
+        eq(user.emailVerified, true),
+        eq(user.approved, true),
+      ),
+    );
+  return person.optional().parse(row);
+}

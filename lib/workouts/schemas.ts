@@ -13,12 +13,17 @@ const strength = z.object({
   weight,
   reps: z.number().int().min(0).max(500),
 });
-export const cardio = z.object({
+const duration = z.object({ seconds: z.number().int().min(1).max(86400) });
+const timed = duration.extend({ kind: z.literal("timed") });
+const cardio = duration.extend({
   kind: z.literal("cardio"),
-  seconds: z.number().int().min(1).max(86400),
   meters: z.number().int().min(0).max(1_000_000),
 });
-export const performance = z.discriminatedUnion("kind", [strength, cardio]);
+export const performance = z.discriminatedUnion("kind", [
+  strength,
+  cardio,
+  timed,
+]);
 export const logInput = z.object({
   id,
   exerciseId: id,
@@ -47,6 +52,11 @@ export function suggestedSet(
     return previous?.kind === "cardio"
       ? previous
       : { kind: "cardio", seconds: 600, meters: 0 };
+  }
+  if (settings.kind === "timed") {
+    return previous?.kind === "timed"
+      ? previous
+      : { kind: "timed", seconds: 30 };
   }
   const available = weights(settings);
   return {
