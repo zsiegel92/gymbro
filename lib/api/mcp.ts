@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { withMcpUser } from "../auth/access";
+import { mcpScope } from "../auth/auth";
 import { gymTemplateInput } from "../gym/fixtures";
 import { downloadPhoto } from "../gym/import-image";
 import * as gym from "../gym/queries";
@@ -28,6 +29,10 @@ import { failure } from "./http";
 type ToolHandler<Schema extends z.ZodObject> = (
   input: z.output<Schema>,
 ) => Promise<unknown>;
+
+const toolAuthMetadata = {
+  securitySchemes: [{ type: "oauth2", scopes: [mcpScope] }],
+};
 
 const serveMcp = withMcpUser(async (request, userId) => {
   if (request.method !== "POST")
@@ -62,6 +67,7 @@ export function trainingTools(userId: string) {
         description,
         inputSchema: schema,
         annotations: { readOnlyHint },
+        _meta: toolAuthMetadata,
       },
       async (input) => {
         try {
@@ -232,6 +238,7 @@ export function trainingTools(userId: string) {
         "Show the muscle illustration for a muscle ID from gym_setup",
       inputSchema: z.object({ muscleId }),
       annotations: { readOnlyHint: true },
+      _meta: toolAuthMetadata,
     },
     async (input) => {
       const muscle = (await gym.listMuscles()).find(
@@ -260,6 +267,7 @@ export function trainingTools(userId: string) {
       description: "Show an image using a photo key from gym_setup",
       inputSchema: photoKey,
       annotations: { readOnlyHint: true },
+      _meta: toolAuthMetadata,
     },
     async (input) => {
       try {
