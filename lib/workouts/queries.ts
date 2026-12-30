@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { and, desc, eq, gte, inArray, lt, ne, or } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { ApiError } from "../api/error";
 import { db } from "../db/db";
@@ -27,6 +27,7 @@ import {
   type Visit,
   type VisitUpdate,
   visit,
+  visitSummary,
   type WorkoutPlan,
   type WorkoutSetInput,
   workoutPlanLimit,
@@ -200,14 +201,29 @@ export async function recordSet(
 }
 
 export async function visits(userId: string) {
-  return visit
+  const rows = await db
+    .select({
+      session: workoutSessions,
+      queuedExercises: count(workoutExercises.exerciseId),
+    })
+    .from(workoutSessions)
+    .leftJoin(
+      workoutExercises,
+      and(
+        eq(workoutExercises.userId, workoutSessions.userId),
+        eq(workoutExercises.sessionId, workoutSessions.id),
+      ),
+    )
+    .where(eq(workoutSessions.userId, userId))
+    .groupBy(workoutSessions.userId, workoutSessions.id)
+    .orderBy(desc(workoutSessions.day), desc(workoutSessions.id));
+  return visitSummary
     .array()
     .parse(
-      await db
-        .select()
-        .from(workoutSessions)
-        .where(eq(workoutSessions.userId, userId))
-        .orderBy(desc(workoutSessions.day), desc(workoutSessions.id)),
+      rows.map(({ session, queuedExercises }) => ({
+        ...session,
+        queuedExercises,
+      })),
     );
 }
 

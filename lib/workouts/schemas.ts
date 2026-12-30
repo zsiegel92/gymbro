@@ -31,6 +31,10 @@ export const visit = z.object({
   finished: z.boolean(),
 });
 export type Visit = z.infer<typeof visit>;
+export const visitSummary = visit.extend({
+  queuedExercises: z.int().nonnegative(),
+});
+export type VisitSummary = z.infer<typeof visitSummary>;
 export const sessionInput = z.object({ sessionId: visit.shape.id });
 export const visitUpdate = sessionInput
   .extend(visit.pick({ day: true, finished: true }).partial().shape)

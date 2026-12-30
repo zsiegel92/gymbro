@@ -7,7 +7,7 @@ import { start } from "@/lib/actions";
 import type { Setup } from "@/lib/gym/schemas";
 import type {
   PlannedExercise,
-  Visit,
+  VisitSummary,
   WorkoutSet,
 } from "@/lib/workouts/schemas";
 import { Collection, equipmentCard, movement } from "./collection";
@@ -50,7 +50,7 @@ export function Sessions({
   plan,
 }: {
   data: Setup;
-  sessions: Visit[];
+  sessions: VisitSummary[];
   history: WorkoutSet[];
   home: boolean;
   startGym?: string | undefined;
@@ -181,7 +181,8 @@ export function Sessions({
                     {data.gyms.find((g) => g.id === s.gymId)?.name}
                   </strong>
                   <p className="text-sm text-muted-foreground">
-                    {s.day} · {rows.length} sets
+                    {s.day} · {rows.length} sets · {s.queuedExercises} queued
+                    exercises
                     {last && ` · Last: ${last.name}`}
                   </p>
                 </div>
