@@ -1,0 +1,57 @@
+[
+  {
+    "id": "chest",
+    "name": "Chest",
+    "image": "/muscles/chest.png"
+  },
+  {
+    "id": "upper-back",
+    "name": "Upper back",
+    "image": "/muscles/upper-back.png"
+  },
+  {
+    "id": "lats",
+    "name": "Lats",
+    "image": "/muscles/lats.png"
+  },
+  {
+    "id": "shoulders",
+    "name": "Shoulders",
+    "image": "/muscles/shoulders.png"
+  },
+  {
+    "id": "biceps",
+    "name": "Biceps",
+    "image": "/muscles/biceps.png"
+  },
+  {
+    "id": "triceps",
+    "name": "Triceps",
+    "image": "/muscles/triceps.png"
+  },
+  {
+    "id": "core",
+    "name": "Core",
+    "image": "/muscles/core.png"
+  },
+  {
+    "id": "glutes",
+    "name": "Glutes",
+    "image": "/muscles/glutes.png"
+  },
+  {
+    "id": "quads",
+    "name": "Quads",
+    "image": "/muscles/quads.png"
+  },
+  {
+    "id": "hamstrings",
+    "name": "Hamstrings",
+    "image": "/muscles/hamstrings.png"
+  },
+  {
+    "id": "calves",
+    "name": "Calves",
+    "image": "/muscles/calves.png"
+  }
+]

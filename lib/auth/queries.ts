@@ -1,0 +1,69 @@
+import { createHash, randomBytes } from "node:crypto";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "../db/db";
+import {
+  account,
+  apiTokens,
+  rateLimit,
+  session,
+  user,
+  verification,
+} from "../db/schema";
+
+export const authAdapter = drizzleAdapter(db, {
+  provider: "pg",
+  schema: { user, session, account, verification, rateLimit },
+  transaction: true,
+});
+
+const person = z.object({
+  id: z.string().min(1),
+  email: z.email(),
+  emailVerified: z.boolean(),
+  approved: z.boolean(),
+});
+const fields = {
+  id: user.id,
+  email: user.email,
+  emailVerified: user.emailVerified,
+  approved: user.approved,
+};
+const digest = (token: string) =>
+  createHash("sha256").update(token).digest("hex");
+
+export async function findPerson(id: string) {
+  const [row] = await db.select(fields).from(user).where(eq(user.id, id));
+  return person.optional().parse(row);
+}
+export async function findTokenPerson(token: string) {
+  const [row] = await db
+    .select(fields)
+    .from(apiTokens)
+    .innerJoin(user, eq(apiTokens.userId, user.id))
+    .where(eq(apiTokens.digest, digest(token)));
+  return person.optional().parse(row);
+}
+export async function rotateToken(userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  await db
+    .insert(apiTokens)
+    .values({ userId, digest: digest(token) })
+    .onConflictDoUpdate({
+      target: apiTokens.userId,
+      set: { digest: digest(token) },
+    });
+  return token;
+}
+export async function revokeToken(userId: string) {
+  await db.delete(apiTokens).where(eq(apiTokens.userId, userId));
+}
+export async function approveEmail(email: string) {
+  const [row] = await db
+    .update(user)
+    .set({ approved: true })
+    .where(and(eq(user.email, email), eq(user.emailVerified, true)))
+    .returning(fields);
+  return person.optional().parse(row);
+}

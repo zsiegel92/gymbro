@@ -1,0 +1,52 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!.next",
+      "!!node_modules",
+      "!!scratch",
+      "!**/next-env.d.ts"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space"
+  },
+  "linter": {
+    "rules": {
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noTsIgnore": "error",
+        "noImplicitAnyLet": "error",
+        "noConfusingVoidType": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "useImportType": "error"
+      },
+      "complexity": {
+        "useLiteralKeys": "off"
+      },
+      "nursery": {
+        "noUnsafeTypeAssertion": "error",
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "noUnsafeMemberAccess": "error",
+        "noUnsafeReturn": "error",
+        "useExhaustiveSwitchCases": "error"
+      },
+      "correctness": {
+        "noUnusedFunctionParameters": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.css"],
+      "css": {
+        "parser": {
+          "tailwindDirectives": true
+        }
+      }
+    }
+  ]
+}

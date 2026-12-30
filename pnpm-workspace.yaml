@@ -1,0 +1,8 @@
+packages:
+  - .
+allowBuilds:
+  "@modelcontextprotocol/inspector": false
+  esbuild: true
+  sharp: true
+patchedDependencies:
+  drizzle-kit@0.31.11: patches/drizzle-kit@0.31.11.patch
