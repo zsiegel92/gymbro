@@ -1,8 +1,10 @@
 "use client";
 
-import { Camera, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import Image from "next/image";
-import { type FormEvent, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useEffect, useState } from "react";
 import { z } from "zod";
 import { api, read } from "@/lib/api/client";
 import { tokenResult } from "@/lib/api/client-schemas";
@@ -61,17 +63,37 @@ function Photos({ target }: { target: PhotoRef }) {
   const [photos, setPhotos] = useState<Photo[]>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  async function run(upload?: File) {
+  const { kind, parentId } = target;
+  useEffect(() => {
+    let active = true;
+    void read(
+      rest.photos.$get({ query: { kind, parentId } }),
+      z.array(photo),
+    ).then(
+      (items) => {
+        if (active) setPhotos(items);
+      },
+      (cause: unknown) => {
+        if (active)
+          setError(
+            cause instanceof Error ? cause.message : "Photo request failed",
+          );
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [kind, parentId]);
+
+  async function run(upload: File) {
     setBusy(true);
     setError("");
     try {
-      if (upload) {
-        const source = await imageSource(upload);
-        await read(
-          rest.photos.$post({ json: photoInput.parse({ ...target, source }) }),
-          z.object({ id }),
-        );
-      }
+      const source = await imageSource(upload);
+      await read(
+        rest.photos.$post({ json: photoInput.parse({ ...target, source }) }),
+        z.object({ id }),
+      );
       setPhotos(
         await read(rest.photos.$get({ query: target }), z.array(photo)),
       );
@@ -83,22 +105,12 @@ function Photos({ target }: { target: PhotoRef }) {
   }
   return (
     <div className="photos">
-      <button
-        type="button"
-        className="text-button"
-        disabled={busy}
-        onClick={() => {
-          void run();
-        }}
-      >
-        <Camera size={15} /> View photos
-      </button>
       <label className="photo-upload">
         Add photo
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          disabled={busy}
+          disabled={busy || (!photos && !error)}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void run(file);
@@ -135,11 +147,12 @@ function Photos({ target }: { target: PhotoRef }) {
 
 export function GymSetup({
   data,
-  refresh,
+  page, gymId, catalog,
 }: {
   data: Setup;
-  refresh: () => Promise<void>;
+  page: "equipment" | "exercises" | "settings"; gymId: string | undefined; catalog: Setup["machineTypes"];
 }) {
+  const router = useRouter();
   const [kind, setKind] = useState("linear");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -151,7 +164,7 @@ export function GymSetup({
     setNotice("");
     try {
       await action();
-      if (reload) await refresh();
+      if (reload) router.refresh();
     } catch (cause) {
       setError(
         cause instanceof z.ZodError
@@ -185,11 +198,11 @@ export function GymSetup({
         </p>
       )}
       <div className="setup-grid">
-        <section>
-          <h3>Gyms</h3>
+        {page==="equipment" && <> <section>
+          {!gymId && <> <h3>Gyms</h3>
           <ul>
             {data.gyms.map((item) => (
-              <li key={item.id}>{item.name}</li>
+              <li key={item.id}><Link className="text-button" href={`/gyms/${item.id}`}>{item.name}</Link></li>
             ))}
           </ul>
           <form
@@ -222,7 +235,7 @@ export function GymSetup({
               Add gym
             </Button>
           </form>
-          <h3>Machines</h3>
+          </>}<h3>Machines</h3>
           <ul>
             {data.machines.map((item) => (
               <li key={item.id}>
@@ -253,7 +266,7 @@ export function GymSetup({
             </label>
             <label>
               Gym
-              <select name="gymId" required>
+              <select name="gymId" required defaultValue={gymId}>
                 <option value="">Choose gym</option>
                 {data.gyms.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -266,7 +279,7 @@ export function GymSetup({
               Equipment type
               <select name="machineTypeId" required>
                 <option value="">Choose equipment</option>
-                {data.machineTypes.map((item) => (
+                {catalog.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
                   </option>
@@ -277,14 +290,14 @@ export function GymSetup({
               type="submit"
               size="touch"
               variant="outline"
-              disabled={busy || !data.gyms.length || !data.machineTypes.length}
+              disabled={busy || !data.gyms.length || !catalog.length}
             >
               Add machine
             </Button>
           </form>
         </section>
         <section>
-          <h3>Equipment types</h3>
+          <h3>Equipment types</h3>{gymId && <p>New equipment types are shared. Add a machine here to use one at this gym.</p>}
           <ul>
             {data.machineTypes.map((item) => (
               <li key={item.id}>
@@ -399,7 +412,7 @@ export function GymSetup({
             </Button>
           </form>
         </section>
-        <section>
+        </>} {page==="exercises" && <section className="col-span-full">
           <h3>Exercises</h3>
           <ul>
             {data.exercises.map((item) => (
@@ -484,7 +497,7 @@ export function GymSetup({
             </Button>
           </form>
         </section>
-        <section>
+        } {page==="settings" && <section>
           <h3>Muscle priorities</h3>
           <div className="priority-list">
             {data.muscles.map((item) => (
@@ -517,8 +530,8 @@ export function GymSetup({
             ))}
           </div>
         </section>
-      </div>
-      <section className="mt-[18px]">
+      }
+      {page==="settings" && <section>
         <h3 className="access-heading">
           <KeyRound size={17} /> API and MCP access
         </h3>
@@ -570,7 +583,8 @@ export function GymSetup({
           </label>
         )}
         {notice && <p role="status">{notice}</p>}
-      </section>
+      </section>}
+      </div>
     </div>
   );
 }

@@ -1,152 +1,10 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  Move,
-  TrendingUp,
-} from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { type Settings, weights } from "@/lib/gym/schemas";
-import {
-  type Performance,
-  performance,
-  type StrengthPerformance,
-} from "@/lib/workouts/schemas";
+import { type Performance, performance } from "@/lib/workouts/schemas";
+import { StrengthPad } from "./strength-pad";
 import { Button } from "./ui/button";
-
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value));
-const dragSteps = (delta: number) => Math.trunc(delta / 24);
-
-function StrengthPad({
-  value,
-  baseline,
-  options,
-  increaseOnly,
-  onChange,
-}: {
-  value: StrengthPerformance;
-  baseline: StrengthPerformance;
-  options: number[];
-  increaseOnly: boolean;
-  onChange: (set: StrengthPerformance) => void;
-}) {
-  const [dragging, setDragging] = useState(false);
-  const drag = useRef<{
-    x: number;
-    y: number;
-    value: StrengthPerformance;
-  } | null>(null);
-  const minWeight = increaseOnly
-    ? Math.max(0, options.indexOf(baseline.weight))
-    : 0;
-  const minReps = increaseOnly ? baseline.reps : 0;
-  function adjust(
-    start: StrengthPerformance,
-    horizontal: number,
-    vertical: number,
-  ) {
-    const index = clamp(
-      options.indexOf(start.weight) +
-        (increaseOnly ? Math.max(0, horizontal) : horizontal),
-      minWeight,
-      options.length - 1,
-    );
-    onChange({
-      ...start,
-      weight: options[index] ?? start.weight,
-      reps: clamp(
-        start.reps + (increaseOnly ? Math.max(0, vertical) : vertical),
-        minReps,
-        500,
-      ),
-    });
-  }
-  const label = increaseOnly ? "Increment up" : "Modify";
-  return (
-    <fieldset
-      className={`pad ${increaseOnly ? "pad-level" : ""}`}
-      aria-label={label}
-    >
-      <button
-        className="pad-up"
-        type="button"
-        aria-label="More reps"
-        onClick={() => adjust(value, 0, 1)}
-      >
-        <ArrowUp size={19} />
-      </button>
-      {!increaseOnly && (
-        <button
-          className="pad-left"
-          type="button"
-          aria-label="Less weight"
-          onClick={() => adjust(value, -1, 0)}
-        >
-          <ArrowLeft size={19} />
-        </button>
-      )}
-      <button
-        className={`pad-center ${dragging ? "dragging" : ""}`}
-        type="button"
-        title="Hold and drag"
-        onPointerDown={(event) => {
-          if (event.button !== 0 || !event.isPrimary) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          drag.current = { x: event.clientX, y: event.clientY, value };
-          setDragging(true);
-        }}
-        onPointerMove={(event) => {
-          const start = drag.current;
-          if (start && event.currentTarget.hasPointerCapture(event.pointerId)) {
-            adjust(
-              start.value,
-              dragSteps(event.clientX - start.x),
-              dragSteps(start.y - event.clientY),
-            );
-          }
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null;
-          setDragging(false);
-        }}
-        onKeyDown={(event) => {
-          const x =
-            event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-          const y =
-            event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0;
-          if (!x && !y) return;
-          event.preventDefault();
-          adjust(value, x, y);
-        }}
-      >
-        {increaseOnly ? <TrendingUp size={19} /> : <Move size={19} />}
-        {label}
-      </button>
-      <button
-        className="pad-right"
-        type="button"
-        aria-label="More weight"
-        onClick={() => adjust(value, 1, 0)}
-      >
-        <ArrowRight size={19} />
-      </button>
-      {!increaseOnly && (
-        <button
-          className="pad-down"
-          type="button"
-          aria-label="Fewer reps"
-          onClick={() => adjust(value, 0, -1)}
-        >
-          <ArrowDown size={19} />
-        </button>
-      )}
-    </fieldset>
-  );
-}
 
 export function SetEditor({
   settings,
@@ -210,11 +68,14 @@ export function SetEditor({
     );
   const original = baseline.kind === "strength" ? baseline : value;
   const available = weights(settings);
+  const bodyweight = available.length === 1 && available[0] === 0;
   return (
     <div className="set-editor">
       <div className="metrics" aria-live="polite">
         <div>
-          <strong>{value.weight}</strong>
+          <strong className={bodyweight ? "bodyweight-value" : undefined}>
+            {bodyweight ? "Bodyweight" : value.weight}
+          </strong>
           <span>Weight</span>
         </div>
         <div>

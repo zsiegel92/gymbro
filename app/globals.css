@@ -271,6 +271,10 @@ nav {
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+.metrics .bodyweight-value {
+  font-size: clamp(1rem, 4vw, 1.75rem);
+  align-self: center;
+}
 .metrics span,
 .progress {
   color: var(--muted-foreground);
@@ -300,28 +304,83 @@ nav {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 12px;
+  padding-block: 4px;
 }
-.pad {
+fieldset.pad {
+  --edge-shift: clamp(0px, 140px - 50cqw, 14px);
+  position: relative;
   display: grid;
-  grid-template: repeat(3, 40px) / 40px minmax(112px, auto) 40px;
-  align-items: stretch;
-  gap: 4px;
-}
-.pad button {
-  display: flex;
+  width: 100%;
+  grid-template: 72px 52px 72px / 56px minmax(0, 1fr) 56px;
+  justify-items: center;
+  isolation: isolate;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border-radius: 9px;
-  background: var(--muted);
-  border: 1px solid var(--border);
+  border: 0;
+  padding: 6px;
 }
-.pad button:hover,
-.pad button.dragging {
-  background: var(--hover-surface);
+.pad-surface {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle, var(--art-line) 1px, transparent 1.3px),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--border) 55%, transparent) 0.7px,
+      transparent 1px
+    );
+  background-size:
+    32px 32px,
+    8px 8px;
+  background-position: center;
+}
+.pad-surface::before,
+.pad-surface::after {
+  content: "";
+  position: absolute;
+  color: var(--art-line);
+  background-position: center;
+}
+.pad-surface::before {
+  inset: calc(50% - 5px) 32px;
+  background-position-x: inherit;
+  background-image:
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(to right, currentColor 1px, transparent 1px);
+  background-size:
+    100% 2px,
+    8px 100%;
+  background-repeat: repeat-x;
+}
+.pad-surface::after {
+  inset: 32px calc(50% - 5px);
+  background-position-y: inherit;
+  background-image:
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(to bottom, currentColor 1px, transparent 1px);
+  background-size:
+    2px 100%,
+    100% 8px;
+  background-repeat: repeat-y;
+}
+.pad-surface[data-increase-only="true"]::before {
+  left: 50%;
+}
+.pad-surface[data-increase-only="true"]::after {
+  bottom: 50%;
+}
+.pad-surface[data-fixed="true"]::before {
+  display: none;
+}
+.pad-surface[data-axis="weight"]::before,
+.pad-surface[data-axis="reps"]::after {
+  color: var(--primary);
 }
 .pad-up {
+  align-self: start;
   grid-area: 1 / 2;
 }
 .pad-left {
@@ -330,30 +389,130 @@ nav {
 .pad-center {
   grid-area: 2 / 2;
   touch-action: none;
-  user-select: none;
   cursor: grab;
-  padding-inline: 7px;
-  font-size: 0.82rem;
-  font-weight: 750;
+  height: 100%;
+  z-index: 1;
 }
 .pad-right {
   grid-area: 2 / 3;
 }
 .pad-down {
+  align-self: end;
   grid-area: 3 / 2;
 }
-.pad-level {
-  grid-template-columns: minmax(124px, auto) 40px;
+.pad-step {
+  background: var(--surface);
+  border: 1px solid var(--border);
   color: var(--primary);
 }
-.pad-level .pad-up {
-  grid-area: 1 / 1;
+.pad-step:hover {
+  background: var(--hover-surface);
 }
-.pad-level .pad-center {
-  grid-area: 2 / 1;
+.pad-step[aria-haspopup="dialog"] {
+  color: var(--muted-foreground);
+  cursor: help;
 }
-.pad-level .pad-right {
-  grid-area: 2 / 2;
+.pad-step[aria-haspopup="dialog"]:hover,
+.pad-step[aria-haspopup="dialog"][aria-expanded="true"] {
+  background: var(--muted);
+}
+.pad[data-dragging="true"] {
+  z-index: 3;
+}
+.pad[data-dragging="true"] .pad-step {
+  visibility: hidden;
+}
+.pad[data-dragging="true"] .pad-center {
+  transition: none;
+  cursor: grabbing;
+  box-shadow: var(--panel-shadow);
+  /* Reserve the edge preview and a gap on either side of the grip. */
+  --grip-limit: clamp(0px, 50cqw - 50% - 70px + var(--edge-shift), 36px);
+  width: min(100%, 108px);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.pad[data-dragging="true"][data-active="center"] .pad-center {
+  outline: 2px dashed var(--art-line);
+  outline-offset: 5px;
+}
+.pad-edge {
+  position: relative;
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 62px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  --dx: 0px;
+  --dy: 0px;
+  --phase: var(--active-progress, 0);
+}
+.pad-edge strong {
+  color: var(--foreground);
+  font-size: 15px;
+}
+.pad-edge.pad-up {
+  --dy: -34px;
+}
+.pad-edge.pad-down {
+  --dy: 34px;
+  --number-top: 28px;
+}
+.pad-edge.pad-down strong {
+  order: 1;
+}
+.pad-edge.pad-left {
+  translate: calc(-1 * var(--edge-shift)) 0;
+  --dx: -40px;
+}
+.pad-edge.pad-right {
+  translate: var(--edge-shift) 0;
+  --dx: 40px;
+}
+.pad[data-active="up"] .pad-edge.pad-up,
+.pad[data-active="down"] .pad-edge.pad-down,
+.pad[data-active="left"] .pad-edge.pad-left,
+.pad[data-active="right"] .pad-edge.pad-right {
+  --active-progress: var(--step-progress, 0);
+  border-color: var(--primary);
+  background: var(--wash);
+  color: var(--primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad-edge {
+    --phase: 0;
+  }
+}
+.pad-edge:has(.pad-beyond) strong {
+  opacity: clamp(0, 2.2 - 4 * var(--phase), 1);
+}
+.pad-beyond {
+  position: absolute;
+  top: var(--number-top, 15px);
+  left: 50%;
+  --distance: calc(var(--index) - var(--phase));
+  transform: translate(-50%, -50%)
+    translate(
+      calc(var(--distance) * var(--dx)),
+      calc(var(--distance) * var(--dy))
+    )
+    scale(max(0.7, 1 - 0.14 * var(--distance)));
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 1px 3px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+  opacity: max(0.25, 1 - 0.32 * var(--distance));
 }
 .icon-heading,
 .access-heading {
@@ -557,11 +716,6 @@ legend,
   .nav-email {
     max-width: 23vw;
   }
-}
-
-fieldset.pad {
-  padding: 0;
-  border: 0;
 }
 
 .oauth-page {

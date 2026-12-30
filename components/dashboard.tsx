@@ -1,22 +1,15 @@
 "use client";
 
-import {
-  Activity,
-  ChevronDown,
-  Clock3,
-  Dumbbell,
-  ListOrdered,
-  Settings2,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Dumbbell, ListOrdered } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { parseAsString, useQueryState } from "nuqs";
+import { useRef, useState, useTransition } from "react";
 import { api, read } from "@/lib/api/client";
-import { type DashboardData, dashboard } from "@/lib/api/client-schemas";
+import type { DashboardData } from "@/lib/api/client-schemas";
 import { type Performance, set, suggestedSet } from "@/lib/workouts/schemas";
-import { GymSetup } from "./gym-setup";
 import { SetEditor } from "./set-editor";
-import { buttonVariants } from "./ui/button";
 
-const load = () => read(api.frontend.dashboard.$get(), dashboard);
 function localDay() {
   const date = new Date();
   return [
@@ -26,49 +19,29 @@ function localDay() {
   ].join("-");
 }
 
-export function Dashboard() {
-  const [data, setData] = useState<DashboardData>();
+export function Dashboard({data, equipmentPath}: {data: DashboardData; equipmentPath: string}) {
+  const router = useRouter();
+  const [refreshing, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [pending, setPending] = useState(false);
-  const [selected, select] = useState("");
+  const [saving, setPending] = useState(false);
+  const pending = saving || refreshing;
+  const [requested, select] = useQueryState("exercise", parseAsString.withDefault("").withOptions({history:"push"}));
+  const selected = data.setup.exercises.some(item=>item.id === requested) ? requested : "";
   const attempt = useRef<{ key: string; id: string } | null>(null);
-  useEffect(() => {
-    let active = true;
-    void load().then(
-      (result) => {
-        if (active) setData(result);
-      },
-      (cause: unknown) => {
-        if (active)
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : "Could not load your workout",
-          );
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
-  async function refresh() {
-    setData(await load());
-  }
-
-  const queued = data?.queue[0];
+  const queued = data.queue[0];
   const exercise = selected
-    ? data?.setup.exercises.find((item) => item.id === selected)
+    ? data.setup.exercises.find((item) => item.id === selected)
     : queued?.exercise;
-  const machine = data?.setup.machineTypes.find(
+  const machine = data.setup.machineTypes.find(
     (item) => item.id === exercise?.machineTypeId,
   );
-  const previous = data?.history.find(
+  const previous = data.history.find(
     (item) => item.exerciseId === exercise?.id,
   )?.performance;
   const baseline =
     selected && machine
-      ? suggestedSet(machine.settings, previous)
+      ? data.queue.find(item=>item.exercise.id===selected)?.baseline ?? suggestedSet(machine.settings, previous)
       : queued?.baseline;
 
   async function log(exerciseId: string, performance: Performance) {
@@ -88,7 +61,7 @@ export function Dashboard() {
         set,
       );
       setNotice("Set recorded");
-      await refresh();
+      startTransition(() => router.refresh());
       attempt.current = null;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not record set");
@@ -98,29 +71,8 @@ export function Dashboard() {
   }
 
   return (
-    <main className="shell dashboard">
-      <div className="dashboard-heading">
-        <div>
-          <span className="eyebrow">
-            <Activity size={16} /> Training log
-          </span>
-          <h1>Your workout</h1>
-        </div>
-        <a
-          className={buttonVariants({ variant: "outline", size: "touch" })}
-          href="#setup"
-        >
-          <Settings2 size={16} /> Gym setup
-        </a>
-      </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {!data && !error && <p role="status">Loading workout…</p>}
-      {data && (
-        <>
+    <>
+      {error && <p className="error" role="alert">{error}</p>}
           <div className="workout-grid">
             <section className="panel workout">
               <div className="section-kicker">
@@ -157,6 +109,7 @@ export function Dashboard() {
                       ? "You can still choose an exercise to record another set."
                       : "Set up equipment and add exercises to fill your queue."}
                   </p>
+                  {!data.setup.exercises.length && <Link className="text-button" href={equipmentPath}>Set up equipment</Link>}
                 </>
               )}
               <p role="status">{notice}</p>
@@ -166,7 +119,7 @@ export function Dashboard() {
                   <select
                     value={selected}
                     disabled={pending}
-                    onChange={(event) => select(event.target.value)}
+                    onChange={(event) => void select(event.target.value)}
                   >
                     <option value="">Follow the queue</option>
                     {data.setup.exercises.map((item) => (
@@ -191,7 +144,7 @@ export function Dashboard() {
                         <button
                           type="button"
                           className="text-button"
-                          onClick={() => select(item.exercise.id)}
+                          disabled={pending} onClick={() => void select(item.exercise.id)}
                         >
                           {item.exercise.name}
                         </button>
@@ -202,43 +155,8 @@ export function Dashboard() {
                   <p>No recovered exercises in rotation.</p>
                 )}
               </section>
-              <section className="panel">
-                <h2 className="icon-heading">
-                  <Clock3 size={19} /> Recent sets
-                </h2>
-                {data.history.length ? (
-                  <ul className="history-list">
-                    {data.history.slice(0, 10).map((item) => (
-                      <li key={item.id}>
-                        <span>
-                          {data.setup.exercises.find(
-                            (exercise) => exercise.id === item.exerciseId,
-                          )?.name ?? "Exercise"}
-                        </span>
-                        <small>
-                          {item.performance.kind === "strength"
-                            ? `${item.performance.weight} × ${item.performance.reps}`
-                            : item.performance.kind === "cardio"
-                              ? `${item.performance.seconds}s · ${item.performance.meters}m`
-                              : `${item.performance.seconds}s`}
-                        </small>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>Your completed sets will appear here.</p>
-                )}
-              </section>
             </aside>
           </div>
-          <details id="setup" className="panel setup" open>
-            <summary>
-              <Settings2 size={20} /> Gym setup <ChevronDown size={18} />
-            </summary>
-            <GymSetup data={data.setup} refresh={refresh} />
-          </details>
-        </>
-      )}
-    </main>
+    </>
   );
 }

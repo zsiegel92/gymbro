@@ -9,10 +9,8 @@ import { Button } from "./ui/button";
 
 export function Navbar({
   email,
-  approved,
 }: {
   email: string | null;
-  approved: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,11 +46,6 @@ export function Navbar({
           </span>
         </Link>
         <nav aria-label="Main navigation">
-          {approved && (
-            <a className="nav-link" href="#setup">
-              Gym setup
-            </a>
-          )}
           <Link className="nav-link" href="/api/docs">
             API docs
           </Link>
