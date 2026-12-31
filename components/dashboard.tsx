@@ -3,10 +3,12 @@ import { ArrowUpRight, Edit3, Images, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useQueryState } from "nuqs";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { finish } from "@/lib/actions";
 import { api, read } from "@/lib/api/client";
 import type { DashboardData } from "@/lib/api/client-schemas";
+import { exercise } from "@/lib/gym/schemas";
 import { workoutDetailPath } from "@/lib/workouts/links";
 import {
   appendPlanInput,
@@ -63,7 +65,7 @@ export function Dashboard({
   >(null);
   const [notice, announce] = useState("");
   const [error, fail] = useState("");
-  const [selected, choose] = useState<string | null>(null);
+  const [selected, choose] = useQueryState("exercise");
   const [placement, place] = useState("");
   const [editing, setEditing] = useState(false);
   const attempt = useRef<{ key: string; id: string } | null>(null);
@@ -77,9 +79,14 @@ export function Dashboard({
       !q.readyAt &&
       q.completed < (q.planned?.targetSets ?? q.exercise.setsPerSession ?? 3),
   );
-  const selectedExercise = setup.exercises.find((e) => e.id === selected);
+  const selectedId = exercise.shape.id.safeParse(selected).data;
+  const selectedExercise = setup.exercises.find((e) => e.id === selectedId);
   const item = selectedExercise ?? next?.exercise ?? queue[0]?.exercise;
   const itemKey = item?.id ?? "";
+  useEffect(() => {
+    const currentId = itemKey || null;
+    if (selected !== currentId) void choose(currentId);
+  }, [choose, itemKey, selected]);
   const type = setup.machineTypes.find((t) => t.id === item?.machineTypeId);
   const machines = setup.machines.filter((m) => m.machineTypeId === type?.id);
   const machine = machines.find((m) => m.id === placement) ?? machines[0];
@@ -118,7 +125,7 @@ export function Dashboard({
         ).length < (q.planned?.targetSets ?? q.exercise.setsPerSession ?? 3),
     )?.exercise;
   function select(id: string) {
-    choose(id);
+    void choose(id);
     place("");
     requestAnimationFrame(() =>
       currentExercise.current?.scrollIntoView({
