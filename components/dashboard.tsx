@@ -1,13 +1,27 @@
 "use client";
-import { Edit3 } from "lucide-react";
+import { ArrowUpRight, Edit3, Images, Plus } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { finish } from "@/lib/actions";
 import { api, read } from "@/lib/api/client";
 import type { DashboardData } from "@/lib/api/client-schemas";
-import { type Performance, set, suggestedSet } from "@/lib/workouts/schemas";
-import { Collection, equipmentCard } from "./collection";
+import { workoutDetailPath } from "@/lib/workouts/links";
+import {
+  appendPlanInput,
+  type Performance,
+  plannedVisit,
+  set,
+  suggestedSet,
+  workoutPlanLimit,
+} from "@/lib/workouts/schemas";
+import {
+  Collection,
+  equipmentCard,
+  movement,
+  previewSource,
+} from "./collection";
 import { ManageWorkout } from "./manage-workout";
 import { SetEditor } from "./set-editor";
 import { Button } from "./ui/button";
@@ -24,6 +38,7 @@ export function Dashboard({
   data,
   sessionId,
   exercises,
+  catalogTypes,
   equipmentPath,
   plan,
   session,
@@ -32,12 +47,14 @@ export function Dashboard({
   data: DashboardData;
   sessionId: string;
   exercises: DashboardData["setup"]["exercises"];
+  catalogTypes: DashboardData["setup"]["machineTypes"];
   equipmentPath: string;
   plan: import("@/lib/workouts/schemas").PlannedExercise[];
   session: import("@/lib/workouts/schemas").Visit;
   workoutSets: import("@/lib/workouts/schemas").WorkoutSet[];
 }) {
   const { setup, queue, history } = data;
+  const visuals = { ...setup, machineTypes: catalogTypes };
   const router = useRouter();
   const [refreshing, transition] = useTransition();
   const [saving, save] = useState(false);
@@ -50,9 +67,11 @@ export function Dashboard({
   const [placement, place] = useState("");
   const [editing, setEditing] = useState(false);
   const attempt = useRef<{ key: string; id: string } | null>(null);
-  const joystick = useRef<HTMLDivElement>(null);
+  const currentExercise = useRef<HTMLHeadingElement>(null);
   const lock = useRef(false);
   const pending = saving || refreshing;
+  const [planError, failPlan] = useState("");
+  const [planNotice, announcePlan] = useState("");
   const next = queue.find(
     (q) =>
       !q.readyAt &&
@@ -93,54 +112,137 @@ export function Dashboard({
     choose(id);
     place("");
     requestAnimationFrame(() =>
-      joystick.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      currentExercise.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      }),
     );
+  }
+  async function addToPlan(exerciseId: string, name: string) {
+    if (lock.current || pending || editing || exerciseIds.has(exerciseId))
+      return;
+    lock.current = true;
+    save(true);
+    failPlan("");
+    announcePlan("");
+    try {
+      const json = appendPlanInput.parse({
+        sessionId,
+        exercises: [{ exerciseId }],
+      });
+      await read(
+        api.v1.workouts.sessions[":sessionId"].plan.$post({
+          param: { sessionId },
+          json: { exercises: json.exercises },
+        }),
+        plannedVisit,
+      );
+      announcePlan(`${name} added to the workout plan`);
+      transition(() => router.refresh());
+    } catch (cause) {
+      failPlan(
+        cause instanceof Error ? cause.message : "Could not add exercise",
+      );
+    } finally {
+      lock.current = false;
+      save(false);
+    }
   }
   function exerciseCard(
     exercise: (typeof setup.exercises)[number],
     goal: number,
     label?: string,
+    canAdd = false,
   ) {
     const rows = visibleHistory.filter(
       (row) => row.sessionId === sessionId && row.exerciseId === exercise.id,
     );
     const available = setup.exercises.some((entry) => entry.id === exercise.id);
+    const card = movement(visuals, exercise);
+    const thumbnails = card.pictures.filter(
+      (picture, index, all) =>
+        all.findIndex((other) => other.kind === picture.kind) === index,
+    );
     return (
       <li
         key={exercise.id}
-        className="flex items-center gap-2 rounded-lg border"
+        className="relative min-w-0 overflow-hidden rounded-xl border bg-surface shadow-sm data-[current=true]:border-primary"
+        data-current={item?.id === exercise.id}
       >
         <button
           type="button"
-          className="grid flex-1 gap-1 rounded-lg p-3 text-left hover:bg-muted"
+          className="flex h-full w-full flex-col text-left enabled:hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           disabled={!available || pending}
           aria-pressed={item?.id === exercise.id}
           onClick={() => select(exercise.id)}
         >
-          <strong>
-            {label && `${label} · `}
-            {exercise.name}
-          </strong>
-          <span>
-            {rows.length}/{goal} sets
-            {rows.length >= goal && " · Target reached"}
-            {!available && " · Equipment unavailable"}
+          <span className="flex h-28 w-full shrink-0 gap-px overflow-hidden bg-muted sm:h-36">
+            {thumbnails.length ? (
+              thumbnails.map((picture, index) => (
+                <Image
+                  key={picture.src}
+                  src={previewSource(picture)}
+                  alt={picture.label}
+                  width={320}
+                  height={200}
+                  unoptimized
+                  className={`h-full w-0 min-w-0 ${picture.kind === "muscle" ? "object-contain" : "object-cover"} ${index === 0 ? "flex-[2]" : "flex-1"}`}
+                />
+              ))
+            ) : (
+              <Images
+                className="m-auto text-muted-foreground"
+                aria-hidden="true"
+              />
+            )}
           </span>
-          {rows.length > 0 && (
-            <span className="text-sm text-muted-foreground">
-              {rows
-                .toReversed()
-                .map((row) => metrics(row.performance))
-                .join(" · ")}
+          <span className={`grid gap-1 p-3 ${canAdd ? "pr-16" : ""}`}>
+            {label && (
+              <span className="text-xs font-semibold text-primary">
+                {label}
+              </span>
+            )}
+            <strong className="text-base leading-tight">{exercise.name}</strong>
+            {card.detail && (
+              <span className="text-sm text-muted-foreground">
+                {card.detail}
+              </span>
+            )}
+            <span className="text-sm">
+              {rows.length}/{goal} sets
+              {rows.length >= goal && " · Target reached"}
+              {!available && " · Equipment unavailable"}
             </span>
-          )}
+            {rows.length > 0 && (
+              <span className="text-sm text-muted-foreground">
+                {rows
+                  .toReversed()
+                  .map((row) => metrics(row.performance))
+                  .join(" · ")}
+              </span>
+            )}
+          </span>
         </button>
         <Link
-          className="text-button mr-3 text-sm"
-          href={`/exercises/${exercise.id}`}
+          className="absolute top-2 right-2 inline-flex min-h-11 items-center gap-1 rounded-full border bg-background px-3 text-xs font-semibold shadow-sm hover:text-primary"
+          href={workoutDetailPath(`/exercises/${exercise.id}`, sessionId)}
+          aria-label={`Details for ${exercise.name}`}
         >
-          Details
+          Details <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
+        {canAdd && (
+          <Button
+            type="button"
+            size="touch"
+            className="absolute right-2 bottom-2 min-w-12"
+            aria-label={`Add ${exercise.name} to workout plan`}
+            title="Add to workout plan"
+            disabled={pending || plan.length >= workoutPlanLimit}
+            onClick={() => void addToPlan(exercise.id, exercise.name)}
+          >
+            <Plus className="size-6" aria-hidden="true" />
+          </Button>
+        )}
       </li>
     );
   }
@@ -186,14 +288,23 @@ export function Dashboard({
         {item && type && baseline ? (
           <>
             <div className="flex items-center justify-between gap-2">
-              <h2>{item.name}</h2>
+              <h2 ref={currentExercise} className="scroll-mt-4">
+                {item.name}
+              </h2>
               <Link
                 className="text-button text-sm"
-                href={`/exercises/${item.id}`}
+                href={workoutDetailPath(`/exercises/${item.id}`, sessionId)}
               >
-                Exercise details ↗
+                Details{" "}
+                <ArrowUpRight className="inline size-4" aria-hidden="true" />
               </Link>
             </div>
+            <Collection
+              key={item.id}
+              title={`${item.name} photos`}
+              items={[movement(visuals, item)]}
+              record
+            />
             {machines.length > 1 && (
               <details>
                 <summary>{machine?.name} · Change machine</summary>
@@ -202,7 +313,7 @@ export function Dashboard({
                   items={machines.map((m) => ({
                     ...equipmentCard(setup, type),
                     id: m.id,
-                    href: `/machines/${m.id}`,
+                    href: workoutDetailPath(`/machines/${m.id}`, sessionId),
                     name: m.name,
                   }))}
                   action={(m, close) => (
@@ -251,7 +362,6 @@ export function Dashboard({
             {planned?.notes && <p>{planned.notes}</p>}
             <SetEditor
               key={`${itemKey}:${sets[0]?.id ?? ""}:${JSON.stringify(baseline)}`}
-              ref={joystick}
               settings={type.settings}
               baseline={baseline}
               sets={sets}
@@ -323,6 +433,7 @@ export function Dashboard({
           <Button
             type="button"
             aria-expanded={editing}
+            disabled={pending}
             variant="outline"
             onClick={() => setEditing(!editing)}
           >
@@ -331,7 +442,7 @@ export function Dashboard({
           </Button>
         </div>
         {plan.length === 0 && <p>No exercises planned.</p>}
-        <ul className="grid gap-2">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {plan.map((entry) => {
             const exercise = exercises.find(
               (item) => item.id === entry.exerciseId,
@@ -360,15 +471,31 @@ export function Dashboard({
             />
           </>
         )}
-        <details>
-          <summary className="cursor-pointer">Exercise gallery</summary>
-          <ul className="mt-2 grid max-h-96 gap-2 overflow-y-auto">
-            {setup.exercises
-              .filter((exercise) => !exerciseIds.has(exercise.id))
-              .map((exercise) =>
-                exerciseCard(exercise, exercise.setsPerSession ?? 3),
-              )}
-          </ul>
+        {planNotice && <p role="status">{planNotice}</p>}
+        {planError && <p role="alert">{planError}</p>}
+        <details open hidden={editing}>
+          <summary className="cursor-pointer font-semibold">
+            Exercise gallery
+          </summary>
+          {plan.length >= workoutPlanLimit && <p>The workout plan is full.</p>}
+          {setup.exercises.every((exercise) => exerciseIds.has(exercise.id)) ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              No more exercises available to add at this gym.
+            </p>
+          ) : (
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {setup.exercises
+                .filter((exercise) => !exerciseIds.has(exercise.id))
+                .map((exercise) =>
+                  exerciseCard(
+                    exercise,
+                    exercise.setsPerSession ?? 3,
+                    undefined,
+                    true,
+                  ),
+                )}
+            </ul>
+          )}
         </details>
       </section>
     </div>

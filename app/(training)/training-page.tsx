@@ -126,6 +126,7 @@ export async function TrainingPage({
           }}
           sessionId={session.id}
           exercises={setup.exercises}
+          catalogTypes={setup.machineTypes}
           equipmentPath={`/gym/${gym.id}`}
           plan={plan}
           session={session}

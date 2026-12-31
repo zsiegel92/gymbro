@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { start } from "@/lib/actions";
 import type { Setup } from "@/lib/gym/schemas";
+import { workoutDetailPath } from "@/lib/workouts/links";
 import type {
   PlannedExercise,
   VisitSummary,
   WorkoutSet,
 } from "@/lib/workouts/schemas";
-import { Collection, equipmentCard, movement } from "./collection";
+import { type Card, Collection, equipmentCard, movement } from "./collection";
 import { Button, buttonVariants } from "./ui/button";
 
 function groupSets(
@@ -77,7 +78,7 @@ export function Sessions({
   const sets = selected
     ? history.filter((s) => s.sessionId === selected)
     : history;
-  const cards = byMachine
+  const cards: Card[] = byMachine
     ? data.machines.flatMap((m) => {
         const type = data.machineTypes.find((t) => t.id === m.machineTypeId);
         return type
@@ -85,14 +86,17 @@ export function Sessions({
               {
                 ...equipmentCard(data, type),
                 id: m.id,
-                href: `/machines/${m.id}`,
+                href: workoutDetailPath(`/machines/${m.id}`, selected),
                 name: m.name,
                 detail: data.gyms.find((g) => g.id === m.gymId)?.name ?? "",
               },
             ]
           : [];
       })
-    : data.exercises.map((e) => movement(data, e));
+    : data.exercises.map((e) => ({
+        ...movement(data, e),
+        href: workoutDetailPath(`/exercises/${e.id}`, selected),
+      }));
   const groups = groupSets(sets, (s) =>
     byMachine ? s.machineId : s.exerciseId,
   );

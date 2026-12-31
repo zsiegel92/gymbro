@@ -1,3 +1,4 @@
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -6,6 +7,8 @@ import { MachineDetails } from "@/components/machine-details";
 import { trainingPerson } from "@/lib/auth/page-access";
 import { getSetup } from "@/lib/gym/queries";
 import { id, muscleId } from "@/lib/gym/schemas";
+import { workoutDetailPath } from "@/lib/workouts/links";
+import { findVisit } from "@/lib/workouts/queries";
 
 const section = z.enum(["exercises", "equipment", "muscle-groups", "machines"]);
 const labels = {
@@ -16,6 +19,7 @@ const labels = {
 };
 export default async function Page({
   params,
+  searchParams,
 }: PageProps<"/[section]/[itemId]">) {
   const route = await params;
   const result = section.safeParse(route.section);
@@ -26,7 +30,11 @@ export default async function Page({
   );
   if (!key.success) notFound();
   const person = await trainingPerson();
-  const data = await getSetup(person.id);
+  const workoutId = id.safeParse((await searchParams)["workoutId"]);
+  const [data, workout] = await Promise.all([
+    getSetup(person.id),
+    workoutId.success ? findVisit(person.id, workoutId.data) : undefined,
+  ]);
   const records = {
     exercises: data.exercises,
     equipment: data.machineTypes,
@@ -63,9 +71,24 @@ export default async function Page({
   );
   return (
     <>
-      <Link className="text-button" href={gym ? `/gym/${gym.id}` : `/${page}`}>
-        ← {gym?.name ?? labels[page]}
-      </Link>
+      {workout ? (
+        <nav aria-label="Breadcrumb">
+          <Link
+            className="text-button inline-flex min-h-11 items-center gap-1"
+            href={`/workout/${workout.id}`}
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
+            Back to workout
+          </Link>
+        </nav>
+      ) : (
+        <Link
+          className="text-button"
+          href={gym ? `/gym/${gym.id}` : `/${page}`}
+        >
+          ← {gym?.name ?? labels[page]}
+        </Link>
+      )}
       <h1>{item.name}</h1>
       {page === "machines" ? (
         machine &&
@@ -96,7 +119,10 @@ export default async function Page({
                   <Link
                     key={m.id}
                     className="text-button"
-                    href={`/muscle-groups/${m.id}`}
+                    href={workoutDetailPath(
+                      `/muscle-groups/${m.id}`,
+                      workout?.id,
+                    )}
                   >
                     {m.name}
                   </Link>
@@ -105,7 +131,10 @@ export default async function Page({
           </section>
         )}
         {type && page !== "equipment" && (
-          <Link className="panel text-button" href={`/equipment/${type.id}`}>
+          <Link
+            className="panel text-button"
+            href={workoutDetailPath(`/equipment/${type.id}`, workout?.id)}
+          >
             Machine type · {type.name} →
           </Link>
         )}
@@ -117,7 +146,7 @@ export default async function Page({
               <Link
                 key={e.id}
                 className="text-button"
-                href={`/exercises/${e.id}`}
+                href={workoutDetailPath(`/exercises/${e.id}`, workout?.id)}
               >
                 {e.name} →
               </Link>
@@ -136,7 +165,7 @@ export default async function Page({
               <Link
                 key={m.id}
                 className="text-button"
-                href={`/machines/${m.id}`}
+                href={workoutDetailPath(`/machines/${m.id}`, workout?.id)}
               >
                 {data.gyms.find((g) => g.id === m.gymId)?.name} · {m.name} →
               </Link>

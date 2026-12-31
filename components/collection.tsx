@@ -14,7 +14,15 @@ import { type ReactNode, useRef, useState } from "react";
 import type { Exercise, MachineType, Setup } from "@/lib/gym/schemas";
 import { Button } from "./ui/button";
 
-type Picture = { src: string; label: string };
+type Picture = {
+  src: string;
+  label: string;
+  kind?: "exercise" | "machine-type" | "muscle";
+};
+
+export function previewSource({ src }: Picture) {
+  return src.startsWith("/api/") ? `${src}?preview=1` : src;
+}
 export type Card = {
   id: string;
   name: string;
@@ -25,16 +33,19 @@ export type Card = {
   pictures: Picture[];
 };
 function photos(
-  data: Setup,
+  data: Pick<Setup, "photos">,
   id: string,
   label: string,
   kind: "machine-type" | "exercise",
 ) {
   return (data.photos ?? [])
     .filter((p) => p.parentId === id && p.kind === kind)
-    .map((p) => ({ src: `/api/image/${kind}/${id}/${p.id}`, label }));
+    .map((p) => ({ src: `/api/image/${kind}/${id}/${p.id}`, label, kind }));
 }
-export function equipmentCard(data: Setup, item: MachineType): Card {
+export function equipmentCard(
+  data: Pick<Setup, "photos">,
+  item: MachineType,
+): Card {
   const config = item.settings;
   return {
     href: `/equipment/${item.id}`,
@@ -49,7 +60,10 @@ export function equipmentCard(data: Setup, item: MachineType): Card {
     pictures: photos(data, item.id, item.name, "machine-type"),
   };
 }
-export function movement(data: Setup, item: Exercise): Card {
+export function movement(
+  data: Pick<Setup, "machineTypes" | "muscles" | "photos">,
+  item: Exercise,
+): Card {
   const type = data.machineTypes.find((t) => t.id === item.machineTypeId);
   const groups = data.muscles.filter((m) => item.muscleIds.includes(m.id));
   return {
@@ -61,8 +75,16 @@ export function movement(data: Setup, item: Exercise): Card {
       .join(" · "),
     pictures: [
       ...photos(data, item.id, `Movement · ${item.name}`, "exercise"),
-      ...(type ? equipmentCard(data, type).pictures : []),
-      ...groups.map((m) => ({ label: `Muscle · ${m.name}`, src: m.image })),
+      ...(type
+        ? photos(data, type.id, `Equipment · ${type.name}`, "machine-type")
+        : []),
+      ...groups.map(
+        (m): Picture => ({
+          label: `Muscle · ${m.name}`,
+          src: m.image,
+          kind: "muscle",
+        }),
+      ),
     ],
   };
 }
@@ -161,11 +183,7 @@ export function Collection({
             pictures.map((p) => {
               const image = (
                 <Image
-                  src={
-                    p.src.startsWith("/api/") && !single
-                      ? `${p.src}?preview=1`
-                      : p.src
-                  }
+                  src={previewSource(p)}
                   width={360}
                   height={270}
                   alt={p.label}

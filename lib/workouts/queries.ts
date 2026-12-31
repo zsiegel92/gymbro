@@ -200,6 +200,15 @@ export async function recordSet(
   });
 }
 
+export async function findVisit(userId: string, sessionId: string) {
+  const [row] = await db
+    .select()
+    .from(workoutSessions)
+    .where(sessionScope(userId, sessionId))
+    .limit(1);
+  return row ? visit.parse(row) : undefined;
+}
+
 export async function visits(userId: string) {
   const rows = await db
     .select({
@@ -217,14 +226,12 @@ export async function visits(userId: string) {
     .where(eq(workoutSessions.userId, userId))
     .groupBy(workoutSessions.userId, workoutSessions.id)
     .orderBy(desc(workoutSessions.day), desc(workoutSessions.id));
-  return visitSummary
-    .array()
-    .parse(
-      rows.map(({ session, queuedExercises }) => ({
-        ...session,
-        queuedExercises,
-      })),
-    );
+  return visitSummary.array().parse(
+    rows.map(({ session, queuedExercises }) => ({
+      ...session,
+      queuedExercises,
+    })),
+  );
 }
 
 export async function editSet(userId: string, input: SetUpdate) {

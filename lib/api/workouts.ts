@@ -1,6 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import {
+  appendWorkoutExercises,
   deleteSet,
   deleteVisit,
   editSet,
@@ -15,6 +16,7 @@ import {
   visits,
 } from "../workouts/queries";
 import {
+  appendPlanInput,
   logInput,
   plannedVisit,
   queueItem,
@@ -65,6 +67,27 @@ export const workoutRoutes = router()
     async (c) =>
       c.json(
         await getWorkoutPlan(c.var.userId, c.req.valid("param").sessionId),
+        200,
+      ),
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/sessions/{sessionId}/plan",
+      tags,
+      summary: "Append exercises to an active workout plan",
+      request: {
+        ...body(appendPlanInput.pick({ exercises: true })),
+        params: sessionInput,
+      },
+      responses: success(plannedVisit),
+    }),
+    async (c) =>
+      c.json(
+        await appendWorkoutExercises(c.var.userId, {
+          ...c.req.valid("param"),
+          ...c.req.valid("json"),
+        }),
         200,
       ),
   )
