@@ -88,7 +88,16 @@ export function Dashboard({
       ? [saved, ...history]
       : history;
   const sets = visibleHistory.filter((s) => s.exerciseId === item?.id);
-  const completed = sets.filter((s) => s.sessionId === sessionId).length;
+  const workoutHistory = sets.filter((s) => s.sessionId === sessionId);
+  const completed = workoutHistory.length;
+  const tallies = new Map<string, number>();
+  for (const { performance } of workoutHistory) {
+    const label =
+      performance.kind === "strength"
+        ? `${metrics(performance)} reps`
+        : metrics(performance);
+    tallies.set(label, (tallies.get(label) ?? 0) + 1);
+  }
   const current = queue.find((q) => q.exercise.id === item?.id);
   const planned = current?.planned;
   const targetSets = planned?.targetSets ?? item?.setsPerSession ?? 3;
@@ -332,30 +341,36 @@ export function Dashboard({
             <strong aria-live="polite">
               {completed} / {targetSets} sets this workout
             </strong>
-            {completed >= targetSets && (
-              <p role="status">
-                Set target reached. You can keep logging sets or choose the next
-                exercise.
-              </p>
-            )}
-            {sets.filter((row) => row.sessionId === sessionId).length > 0 && (
-              <div className="rounded-lg bg-muted p-3">
+            <section
+              aria-label="Completed sets"
+              className="flex h-32 flex-col gap-2 rounded-lg bg-muted p-3"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <strong>Completed sets</strong>
-                <ul className="mt-2 grid gap-1">
-                  {sets
-                    .filter((row) => row.sessionId === sessionId)
-                    .map((row) => (
-                      <li key={row.id}>
-                        {row.performance.kind === "strength"
-                          ? `${row.performance.weight} lb × ${row.performance.reps} reps`
-                          : row.performance.kind === "cardio"
-                            ? `${row.performance.seconds}s · ${row.performance.meters}m`
-                            : `${row.performance.seconds}s`}
-                      </li>
-                    ))}
-                </ul>
+                {completed >= targetSets && (
+                  <span role="status" className="text-sm text-primary">
+                    Target reached
+                  </span>
+                )}
               </div>
-            )}
+              {completed === 0 ? (
+                <p className="text-sm">No sets logged yet.</p>
+              ) : (
+                <ul className="min-h-0 space-y-1 overflow-y-auto text-sm tabular-nums">
+                  {Array.from(tallies, ([label, count]) => (
+                    <li
+                      key={label}
+                      className="flex items-baseline justify-between gap-2"
+                    >
+                      <span>{label}</span>
+                      <span className="shrink-0 text-muted-foreground">
+                        {count} {count === 1 ? "set" : "sets"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
             {planned?.targetWeight != null && (
               <p>Target weight · {planned.targetWeight}</p>
             )}
