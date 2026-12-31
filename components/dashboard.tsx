@@ -173,6 +173,9 @@ export function Dashboard({
     const rows = visibleHistory.filter(
       (row) => row.sessionId === sessionId && row.exerciseId === exercise.id,
     );
+    const completedSets = rows.length;
+    const extraSets = Math.max(0, completedSets - goal);
+    const targetReached = completedSets >= goal;
     const available = setup.exercises.some((entry) => entry.id === exercise.id);
     const card = movement(visuals, exercise);
     const thumbnails = card.pictures.filter(
@@ -212,7 +215,9 @@ export function Dashboard({
               />
             )}
           </span>
-          <span className={`grid gap-1 p-3 ${canAdd ? "pr-16" : ""}`}>
+          <span
+            className={`grid w-full min-w-0 gap-1 p-3 ${canAdd ? "pr-16" : ""}`}
+          >
             {label && (
               <span className="text-xs font-semibold text-primary">
                 {label}
@@ -224,11 +229,28 @@ export function Dashboard({
                 {card.detail}
               </span>
             )}
-            <span className="text-sm">
-              {rows.length}/{goal} sets
-              {rows.length >= goal && " · Target reached"}
-              {!available && " · Equipment unavailable"}
+            <span className="relative isolate flex flex-wrap items-center justify-between gap-x-2 overflow-hidden rounded-md border bg-muted px-2 py-1 text-xs">
+              <span
+                aria-hidden="true"
+                className={`absolute inset-y-0 left-0 -z-10 ${extraSets ? "bg-teal-700/20" : targetReached ? "bg-primary/30" : "bg-primary/20"}`}
+                style={{ width: `${Math.min(completedSets / goal, 1) * 100}%` }}
+              />
+              <span className="font-semibold tabular-nums">
+                {completedSets}/{goal} sets
+              </span>
+              {extraSets > 0 ? (
+                <span className="font-medium text-teal-900">
+                  +{extraSets} extra {extraSets === 1 ? "set" : "sets"}
+                </span>
+              ) : (
+                targetReached && (
+                  <span className="font-medium">Target reached</span>
+                )
+              )}
             </span>
+            {!available && (
+              <span className="text-sm">Equipment unavailable</span>
+            )}
             {rows.length > 0 && (
               <span className="text-sm text-muted-foreground">
                 {rows
