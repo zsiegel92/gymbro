@@ -999,6 +999,8 @@ body:has(.gallery[open]) {
   font-size: clamp(1.2rem, 4vw, 2rem);
 }
 .dashboard-heading[data-session="true"] {
+  flex-wrap: nowrap;
+  align-items: center;
   margin-bottom: 0.8rem;
 }
 .dashboard:has(.workout-grid) {

@@ -78,15 +78,18 @@ export async function TrainingPage({
       }
     : setup;
 
+  const title = gym
+    ? `${gym.name} · ${section === "equipment" ? "Equipment" : titles[section]}`
+    : titles[section];
+  const activeWorkout = session && !session.finished && gym;
+
   return (
     <>
-      <header className="dashboard-heading" data-session={!!session}>
-        <h1>
-          {gym
-            ? `${gym.name} · ${section === "equipment" ? "Equipment" : titles[section]}`
-            : titles[section]}
-        </h1>
-      </header>
+      {!activeWorkout && (
+        <header className="dashboard-heading" data-session={!!session}>
+          <h1>{title}</h1>
+        </header>
+      )}
       {gym && !session && (
         <nav className="mb-4 flex flex-wrap gap-4">
           {gymSections.options.map((s) => (
@@ -110,9 +113,10 @@ export async function TrainingPage({
           />
         </EditDisclosure>
       )}
-      {session && !session.finished && gym ? (
+      {activeWorkout ? (
         <Dashboard
           key={session.id}
+          title={title}
           data={{
             setup: scoped,
             queue: buildQueue(
