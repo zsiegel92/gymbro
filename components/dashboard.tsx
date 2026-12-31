@@ -495,7 +495,7 @@ export function Dashboard({
         )}
         {planNotice && <p role="status">{planNotice}</p>}
         {planError && <p role="alert">{planError}</p>}
-        <details open hidden={editing}>
+        <details hidden={editing}>
           <summary className="cursor-pointer font-semibold">
             Exercise gallery
           </summary>
