@@ -146,7 +146,7 @@ export function Collection({
           photo.item.pictures.length,
       });
   }
-  function card(item: Card, large = false, single = record) {
+  function card(item: Card, large = false, eager = false) {
     const label = (
       <>
         {" "}
@@ -166,7 +166,7 @@ export function Collection({
         <span className="text-sm text-muted-foreground">{item.detail}</span>
       </>
     );
-    const pictures = single
+    const pictures = record
       ? item.pictures
       : item.pictures.filter(
           (p, i, a) => a.findIndex((q) => q.label === p.label) === i,
@@ -180,13 +180,14 @@ export function Collection({
       >
         <div className="visual-strip">
           {pictures.length ? (
-            pictures.map((p) => {
+            pictures.map((p, index) => {
               const image = (
                 <Image
                   src={previewSource(p)}
                   width={360}
                   height={270}
                   alt={p.label}
+                  loading={eager && index === 0 ? "eager" : "lazy"}
                   unoptimized
                 />
               );
@@ -213,7 +214,7 @@ export function Collection({
                   }}
                 >
                   {image}
-                  {single && <small>{p.label}</small>}
+                  {record && <small>{p.label}</small>}
                 </button>
               );
             })
@@ -298,7 +299,9 @@ export function Collection({
         {catalog && !record && items.length > 0 && !matches.length && (
           <p>No matches. Try a different search.</p>
         )}
-        {(catalog && !record ? matches : items).map((item) => card(item))}
+        {(catalog && !record ? matches : items).map((item, index) =>
+          card(item, false, index === 0 && (catalog || record || hero)),
+        )}
       </div>
       <dialog
         ref={dialog}
@@ -407,7 +410,8 @@ export function TypePicker({
               height={48}
               unoptimized
               alt=""
-              src={`${preview.src}?preview=1`}
+              loading="eager"
+              src={previewSource(preview)}
             />
           )}{" "}
           Equipment · {value?.name ?? "Define a machine type first"}
