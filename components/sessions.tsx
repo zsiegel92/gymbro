@@ -12,6 +12,7 @@ import type {
   WorkoutSet,
 } from "@/lib/workouts/schemas";
 import { type Card, Collection, equipmentCard, movement } from "./collection";
+import { SetProgress } from "./set-progress";
 import { Button, buttonVariants } from "./ui/button";
 
 function groupSets(
@@ -78,6 +79,9 @@ export function Sessions({
   const sets = selected
     ? history.filter((s) => s.sessionId === selected)
     : history;
+  const plannedExerciseSets = plan.length
+    ? groupSets(sets, (row) => row.exerciseId)
+    : undefined;
   const cards: Card[] = byMachine
     ? data.machines.flatMap((m) => {
         const type = data.machineTypes.find((t) => t.id === m.machineTypeId);
@@ -242,9 +246,20 @@ export function Sessions({
               const goal = targetSets ?? exercise?.setsPerSession ?? 3;
               return (
                 <li key={exerciseId}>
-                  {exercise?.name} · {goal} sets
-                  {targetWeight != null && ` · Target weight ${targetWeight}`}
-                  {notes && ` · ${notes}`}
+                  <div className="grid gap-1">
+                    <span>
+                      {exercise?.name}
+                      {targetWeight != null &&
+                        ` · Target weight ${targetWeight}`}
+                      {notes && ` · ${notes}`}
+                    </span>
+                    <SetProgress
+                      completed={
+                        plannedExerciseSets?.get(exerciseId)?.length ?? 0
+                      }
+                      target={goal}
+                    />
+                  </div>
                 </li>
               );
             })}

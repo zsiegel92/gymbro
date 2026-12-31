@@ -26,6 +26,7 @@ import {
 } from "./collection";
 import { ManageWorkout } from "./manage-workout";
 import { SetEditor } from "./set-editor";
+import { SetProgress } from "./set-progress";
 import { Button } from "./ui/button";
 import { WorkoutPlanEditor } from "./workout-plan-editor";
 
@@ -176,9 +177,6 @@ export function Dashboard({
     const rows = visibleHistory.filter(
       (row) => row.sessionId === sessionId && row.exerciseId === exercise.id,
     );
-    const completedSets = rows.length;
-    const extraSets = Math.max(0, completedSets - goal);
-    const targetReached = completedSets >= goal;
     const available = setup.exercises.some((entry) => entry.id === exercise.id);
     const card = movement(visuals, exercise);
     const thumbnails = card.pictures.filter(
@@ -232,25 +230,7 @@ export function Dashboard({
                 {card.detail}
               </span>
             )}
-            <span className="relative isolate flex flex-wrap items-center justify-between gap-x-2 overflow-hidden rounded-md border bg-muted px-2 py-1 text-xs">
-              <span
-                aria-hidden="true"
-                className={`absolute inset-y-0 left-0 -z-10 ${extraSets ? "bg-teal-700/20" : targetReached ? "bg-primary/30" : "bg-primary/20"}`}
-                style={{ width: `${Math.min(completedSets / goal, 1) * 100}%` }}
-              />
-              <span className="font-semibold tabular-nums">
-                {completedSets}/{goal} sets
-              </span>
-              {extraSets > 0 ? (
-                <span className="font-medium text-teal-900">
-                  +{extraSets} extra {extraSets === 1 ? "set" : "sets"}
-                </span>
-              ) : (
-                targetReached && (
-                  <span className="font-medium">Target reached</span>
-                )
-              )}
-            </span>
+            <SetProgress completed={rows.length} target={goal} />
             {!available && (
               <span className="text-sm">Equipment unavailable</span>
             )}
