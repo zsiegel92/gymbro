@@ -410,11 +410,37 @@ fieldset.pad {
   grid-area: 2 / 1;
 }
 .pad-center {
+  position: relative;
   grid-area: 2 / 2;
   touch-action: none;
   cursor: grab;
+  width: min(100%, 108px);
   height: 100%;
   z-index: 1;
+}
+.pad-drag-reading {
+  position: absolute;
+  display: grid;
+  pointer-events: none;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: var(--panel-shadow);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.pad-drag-reading[data-side="top"] {
+  bottom: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+}
+.pad-drag-reading[data-side="right"] {
+  top: 50%;
+  left: calc(100% + 8px);
+  translate: 0 -50%;
 }
 .pad-right {
   translate: var(--edge-shift) 0;
@@ -433,7 +459,6 @@ fieldset.pad {
   box-shadow: var(--panel-shadow);
   /* Reserve the edge preview and a gap on either side of the grip. */
   --grip-limit: clamp(0px, 50cqw - 50% - 76px + var(--edge-shift), 36px);
-  width: min(100%, 108px);
   background: var(--primary);
   color: var(--primary-foreground);
 }

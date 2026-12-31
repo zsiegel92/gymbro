@@ -5,9 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  GripVertical,
   Lock,
-  TrendingUp,
 } from "lucide-react";
 import {
   type PointerEvent,
@@ -218,6 +216,14 @@ export function StrengthPad({
   }
 
   const label = increaseOnly ? "Increment up" : "Modify";
+  const weightReading = bodyweight ? "Bodyweight" : `${value.weight} weight`;
+  const repsReading = `${value.reps} reps`;
+  const readings = (
+    <>
+      <span>{weightReading}</span>
+      <span>{repsReading}</span>
+    </>
+  );
   const surface = useRef<HTMLDivElement>(null);
   const count = Number.isFinite(previewCount)
     ? Math.max(0, Math.floor(previewCount))
@@ -389,10 +395,10 @@ export function StrengthPad({
           {edge("up")}
           {edge("left")}
           <Button
-            className="pad-center gap-2.5 rounded-xl px-2 font-semibold"
+            className="pad-center rounded-xl px-1 font-semibold"
             variant={increaseOnly ? "outline" : "default"}
             type="button"
-            aria-label={label}
+            aria-label={`${label}, ${weightReading}, ${repsReading}`}
             aria-describedby={hintId}
             ref={grip}
             onPointerDown={startDrag}
@@ -408,24 +414,25 @@ export function StrengthPad({
               adjust(direction);
             }}
           >
-            {dragging ? (
-              <span className="grid gap-0.5 text-sm leading-tight tabular-nums">
-                {!fixedWeight && <span>{value.weight} weight</span>}
-                <span>{value.reps} reps</span>
+            <span className="grid text-[0.8125rem] leading-tight tabular-nums">
+              <span className="text-[0.6875rem] font-normal opacity-80">
+                {label}
               </span>
-            ) : (
-              <>
-                {increaseOnly ? <TrendingUp /> : <GripVertical />}
-                <span className="grid text-left leading-tight">
-                  {label}
-                  <span
-                    aria-hidden="true"
-                    className="text-[0.6875rem] font-normal opacity-80"
-                  >
-                    {fixedWeight ? "Drag for reps" : "Hold & drag"}
-                  </span>
-                </span>
-              </>
+              {readings}
+            </span>
+            {dragging && (
+              <span
+                aria-hidden="true"
+                className="pad-drag-reading"
+                data-side={
+                  fixedWeight ||
+                  (active !== "center" && directions[active].axis === "reps")
+                    ? "right"
+                    : "top"
+                }
+              >
+                {readings}
+              </span>
             )}
           </Button>
           {edge("right")}
