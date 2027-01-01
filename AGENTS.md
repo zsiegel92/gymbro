@@ -3,3 +3,4 @@
 - Export named types beside Zod schemas. Derive variants from shared models.
 - Keep Drizzle SQL-builder calls in domain `lib/**/queries.ts` files.
 - Use shared approval and ownership checks for all private routes and tools.
+- Before every commit, ensure `make lint type-check test` passes.
