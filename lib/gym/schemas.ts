@@ -41,6 +41,7 @@ export const machineType = namedEntity.extend({ settings });
 export const machine = namedEntity.extend({ gymId: id, machineTypeId: id });
 export const machineLabel = machine.pick({ id: true, name: true });
 export type MachineLabel = z.infer<typeof machineLabel>;
+export const defaultRepeatHours = 48;
 export const exercise = namedEntity.extend({
   machineTypeId: id,
   minIntervalForRepeat: z
@@ -48,7 +49,9 @@ export const exercise = namedEntity.extend({
     .min(0)
     .max(8760)
     .optional()
-    .describe("Hours between visits, default 48"),
+    .describe(
+      "Hours between visits. The default 48 means one full calendar day off (New York time).",
+    ),
   numberPerSet: z.int().min(1).max(500).optional(),
   setsPerSession: z.int().min(1).max(100).optional(),
   targetSetsBeforeLevelUp: z.int().min(1).max(10000).nullish(),

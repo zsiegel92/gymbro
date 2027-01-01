@@ -26,7 +26,7 @@ A successful email sign-in proves mailbox access and creates a 60-day session. A
 
 ## Workouts
 
-The queue excludes exercises outside rotation and waits 48 hours after a set that hit any of the same muscle groups. It sorts recovered exercises by their highest muscle priority, then by least recently performed. You can select an exercise manually to record another set.
+The queue excludes exercises outside rotation and leaves one full calendar day off after training overlapping muscles (midnight in New York). The default repeat value of 48 uses this calendar rule. Other repeat values specify exact hours for that exercise. It sorts recovered exercises by their highest muscle priority, then by least recently performed. You can select an exercise manually to record another set.
 
 Start a workout at a gym or resume an unfinished one from **In progress**. Use `GET /api/v1/workouts/sessions` or `workout_sessions` to find an active workout. To start one, send `gymId` and local `day` to `POST /api/v1/workouts/sessions` or `workout_start`. Use the returned ID as `sessionId` for every set. Sending a date alone cannot start a session through the set logger.
 

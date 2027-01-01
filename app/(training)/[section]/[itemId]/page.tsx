@@ -6,7 +6,7 @@ import { GymSetup } from "@/components/gym-setup";
 import { MachineDetails } from "@/components/machine-details";
 import { trainingPerson } from "@/lib/auth/page-access";
 import { getSetup } from "@/lib/gym/queries";
-import { id, muscleId } from "@/lib/gym/schemas";
+import { defaultRepeatHours, id, muscleId } from "@/lib/gym/schemas";
 import { workoutDetailPath } from "@/lib/workouts/links";
 import { findVisit } from "@/lib/workouts/queries";
 
@@ -111,7 +111,13 @@ export default async function Page({
                 ["custom", "linear"].includes(type.settings.kind) &&
                 ` · ${exercise.numberPerSet ?? 7} starting reps · ${exercise.targetSetsBeforeLevelUp ?? 3 * (exercise.setsPerSession ?? 3)} qualifying sets to level up`}
             </p>
-            <p>Repeat after {exercise.minIntervalForRepeat ?? 48} hours</p>
+            <p>
+              Repeat after{" "}
+              {(exercise.minIntervalForRepeat ?? defaultRepeatHours) ===
+              defaultRepeatHours
+                ? "one full day off"
+                : `${exercise.minIntervalForRepeat} hours`}
+            </p>
             <div className="flex flex-wrap gap-3">
               {data.muscles
                 .filter((m) => exercise.muscleIds.includes(m.id))

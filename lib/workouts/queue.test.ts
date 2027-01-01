@@ -113,7 +113,7 @@ test("a visit keeps its partially completed exercise and marks overlapping movem
   assert.equal(active[0]?.readyAt, null);
   assert.equal(
     active.find((q) => q.exercise.id === pull.id)?.readyAt,
-    new Date(now + 2 * day).toISOString(),
+    "2026-12-31T05:00:00.000Z",
   );
   const other = buildQueue(setup, [first], now, randomUUID()).find(
     (q) => q.exercise.id === row.id,
@@ -180,4 +180,18 @@ test("repeat hours and starting reps are exercise-specific", () => {
     weight: 10,
     reps: 7,
   });
+});
+
+test("default recovery leaves one local day off across daylight saving", () => {
+  const first = { ...logged(0), createdAt: "2026-03-08T04:30:00.000Z" };
+  const exercises = [{ ...row, minIntervalForRepeat: 48 }, pull];
+  const midnight = Date.parse("2026-03-09T04:00:00.000Z");
+  assert.equal(
+    buildQueue({ ...setup, exercises }, [first], midnight - 1).length,
+    0,
+  );
+  assert.equal(
+    buildQueue({ ...setup, exercises }, [first], midnight).length,
+    2,
+  );
 });

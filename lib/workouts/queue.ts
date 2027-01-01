@@ -1,5 +1,6 @@
+import { TZDate } from "@date-fns/tz";
 import { z } from "zod";
-import { type Setup, weights } from "../gym/schemas";
+import { defaultRepeatHours, type Setup, weights } from "../gym/schemas";
 import {
   type Performance,
   type PlannedExercise,
@@ -10,7 +11,13 @@ import {
 
 const day = 86_400_000;
 export const progressWindow = 30 * day;
-const recovery = 2 * day;
+// Existing exercises store 48 for the default. Other values are exact hours.
+function recoveredAt(last: number, hours = defaultRepeatHours) {
+  if (hours !== defaultRepeatHours) return last + hours * 3600000;
+  const local = new TZDate(last, "America/New_York");
+  local.setDate(local.getDate() + 2);
+  return local.setHours(0, 0, 0, 0);
+}
 
 export function buildQueue(
   setup: Setup,
@@ -59,15 +66,12 @@ export function buildQueue(
     const completed = sessionId
       ? sets.filter((s) => s.sessionId === sessionId).length
       : 0;
-    const interval = ((exercise.minIntervalForRepeat ?? 48) * day) / 24;
-    const until = lastPerformed
-      ? Math.max(
-          lastPerformed + interval,
-          lastTrained > lastPerformed ? lastTrained + recovery : 0,
-        )
-      : lastTrained
-        ? lastTrained + recovery
-        : 0;
+    const until = Math.max(
+      lastPerformed
+        ? recoveredAt(lastPerformed, exercise.minIntervalForRepeat)
+        : 0,
+      lastTrained > lastPerformed ? recoveredAt(lastTrained) : 0,
+    );
     const readyAt =
       until > now && !completed && !planned
         ? new Date(until).toISOString()

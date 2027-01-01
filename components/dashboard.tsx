@@ -16,6 +16,7 @@ import {
   plannedVisit,
   set,
   suggestedSet,
+  workoutPlan,
   workoutPlanLimit,
 } from "@/lib/workouts/schemas";
 import {
@@ -28,7 +29,8 @@ import { ManageWorkout } from "./manage-workout";
 import { SetEditor } from "./set-editor";
 import { SetProgress } from "./set-progress";
 import { Button } from "./ui/button";
-import { WorkoutPlanEditor } from "./workout-plan-editor";
+import { ConfirmAction } from "./ui/confirm-action";
+import { PlanFields } from "./workout-plan-editor";
 
 function metrics(value: Performance) {
   return value.kind === "strength"
@@ -71,7 +73,10 @@ export function Dashboard({
   const [finishError, failFinish] = useState("");
   const [selected, choose] = useQueryState("exercise");
   const [placement, place] = useState("");
-  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<typeof plan | null>(null);
+  const editing = draft !== null;
+  const displayedPlan = draft ?? plan;
+  const clearing = editing && !draft.length && plan.length > 0;
   const attempt = useRef<{ key: string; id: string } | null>(null);
   const currentExercise = useRef<HTMLHeadingElement>(null);
   const lock = useRef(false);
@@ -98,7 +103,13 @@ export function Dashboard({
     pending && saved && !history.some((row) => row.id === saved.id)
       ? [saved, ...history]
       : history;
-  const sets = visibleHistory.filter((s) => s.exerciseId === item?.id);
+  const byExercise = new Map<string, typeof visibleHistory>();
+  for (const row of visibleHistory) {
+    const group = byExercise.get(row.exerciseId);
+    if (group) group.push(row);
+    else byExercise.set(row.exerciseId, [row]);
+  }
+  const sets = byExercise.get(itemKey) ?? [];
   const workoutHistory = sets.filter((s) => s.sessionId === sessionId);
   const completed = workoutHistory.length;
   const tallies = new Map<string, number>();
@@ -118,7 +129,7 @@ export function Dashboard({
       ? suggestedSet(type.settings, sets[0]?.performance, item?.numberPerSet)
       : (current?.baseline ??
         suggestedSet(type.settings, undefined, item?.numberPerSet)));
-  const exerciseIds = new Set(plan.map((entry) => entry.exerciseId));
+  const exerciseIds = new Set(displayedPlan.map((entry) => entry.exerciseId));
   const nextExercise = queue
     .filter((q) => q.exercise.id !== item?.id && !q.readyAt)
     .find(
@@ -138,9 +149,49 @@ export function Dashboard({
       }),
     );
   }
-  async function addToPlan(exerciseId: string, name: string) {
-    if (lock.current || pending || editing || exerciseIds.has(exerciseId))
+  async function savePlan() {
+    if (!draft || pending || lock.current) return;
+    if (draft === plan) {
+      setDraft(null);
       return;
+    }
+    lock.current = true;
+    save(true);
+    failPlan("");
+    try {
+      const json = workoutPlan.parse({
+        exercises: draft.map((entry) => ({
+          ...entry,
+          notes: entry.notes?.trim() || null,
+        })),
+      });
+      await read(
+        api.v1.workouts.sessions[":sessionId"].plan.$put({
+          param: { sessionId },
+          json,
+        }),
+        plannedVisit,
+      );
+      transition(() => {
+        setDraft(null);
+        router.refresh();
+      });
+    } catch (cause) {
+      const message =
+        cause instanceof Error ? cause.message : "Could not save the plan.";
+      if (clearing) throw cause;
+      failPlan(message);
+    } finally {
+      lock.current = false;
+      save(false);
+    }
+  }
+  async function addToPlan(exerciseId: string, name: string) {
+    if (lock.current || pending || exerciseIds.has(exerciseId)) return;
+    if (draft) {
+      setDraft([...draft, { exerciseId }]);
+      return;
+    }
     lock.current = true;
     save(true);
     failPlan("");
@@ -170,13 +221,26 @@ export function Dashboard({
   }
   function exerciseCard(
     exercise: (typeof setup.exercises)[number],
-    goal: number,
-    label?: string,
-    canAdd = false,
+    {
+      label,
+      canAdd = false,
+      planIndex,
+      targetSets,
+    }: {
+      label?: string;
+      canAdd?: boolean;
+      planIndex?: number;
+      targetSets?: number | null | undefined;
+    },
   ) {
-    const rows = visibleHistory.filter(
-      (row) => row.sessionId === sessionId && row.exerciseId === exercise.id,
-    );
+    const goal =
+      targetSets && targetSets > 0
+        ? targetSets
+        : (exercise.setsPerSession ?? 3);
+    const lifetime = byExercise.get(exercise.id) ?? [];
+    const rows = canAdd
+      ? lifetime
+      : lifetime.filter((row) => row.sessionId === sessionId);
     const available = setup.exercises.some((entry) => entry.id === exercise.id);
     const card = movement(visuals, exercise);
     const thumbnails = card.pictures.filter(
@@ -186,12 +250,12 @@ export function Dashboard({
     return (
       <li
         key={exercise.id}
-        className="relative min-w-0 overflow-hidden rounded-xl border bg-surface shadow-sm data-[current=true]:border-primary"
+        className="relative flex flex-col min-w-0 overflow-hidden rounded-xl border bg-surface shadow-sm data-[current=true]:border-primary"
         data-current={item?.id === exercise.id}
       >
         <button
           type="button"
-          className="flex h-full w-full flex-col text-left enabled:hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          className="flex flex-1 w-full flex-col text-left enabled:hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           disabled={!available || pending}
           aria-pressed={item?.id === exercise.id}
           onClick={() => select(exercise.id)}
@@ -230,11 +294,14 @@ export function Dashboard({
                 {card.detail}
               </span>
             )}
-            <SetProgress completed={rows.length} target={goal} />
+            <SetProgress
+              completed={rows.length}
+              target={canAdd ? undefined : goal}
+            />
             {!available && (
               <span className="text-sm">Equipment unavailable</span>
             )}
-            {rows.length > 0 && (
+            {!canAdd && rows.length > 0 && (
               <span className="text-sm text-muted-foreground">
                 {rows
                   .toReversed()
@@ -251,6 +318,15 @@ export function Dashboard({
         >
           Details <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
+        {draft && planIndex !== undefined && (
+          <PlanFields
+            exercise={exercise}
+            draft={draft}
+            index={planIndex}
+            onChange={setDraft}
+            busy={pending}
+          />
+        )}
         {canAdd && (
           <Button
             type="button"
@@ -258,7 +334,7 @@ export function Dashboard({
             className="absolute right-2 bottom-2 min-w-12"
             aria-label={`Add ${exercise.name} to workout plan`}
             title="Add to workout plan"
-            disabled={pending || plan.length >= workoutPlanLimit}
+            disabled={pending || displayedPlan.length >= workoutPlanLimit}
             onClick={() => void addToPlan(exercise.id, exercise.name)}
           >
             <Plus className="size-6" aria-hidden="true" />
@@ -303,6 +379,32 @@ export function Dashboard({
       save(false);
     }
   }
+  const cards = (
+    <form
+      id="workout-plan"
+      className="w-full"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!clearing) void savePlan();
+      }}
+    >
+      {displayedPlan.length === 0 && <p>No exercises planned.</p>}
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {displayedPlan.map((entry, index) => {
+          const exercise = exercises.find(
+            (item) => item.id === entry.exerciseId,
+          );
+          return (
+            exercise &&
+            exerciseCard(exercise, {
+              targetSets: entry.targetSets,
+              planIndex: index,
+            })
+          );
+        })}
+      </ul>
+    </form>
+  );
   return (
     <>
       <header className="dashboard-heading" data-session="true">
@@ -451,67 +553,75 @@ export function Dashboard({
         </section>
         {nextExercise && (
           <ul aria-label="Next exercise">
-            {exerciseCard(
-              nextExercise,
-              plan.find((entry) => entry.exerciseId === nextExercise.id)
-                ?.targetSets ??
-                nextExercise.setsPerSession ??
-                3,
-              "Next exercise",
-            )}
+            {exerciseCard(nextExercise, {
+              targetSets: plan.find(
+                (entry) => entry.exerciseId === nextExercise.id,
+              )?.targetSets,
+              label: "Next exercise",
+            })}
           </ul>
         )}
         <section className="panel col-span-full grid gap-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2>Workout plan</h2>
-            <Button
-              type="button"
-              aria-expanded={editing}
-              disabled={pending}
-              variant="outline"
-              onClick={() => setEditing(!editing)}
-            >
-              <Edit3 aria-hidden="true" />{" "}
-              {editing ? "Done editing" : "Edit workout"}
-            </Button>
+            {clearing && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pending}
+                onClick={() => setDraft(plan)}
+              >
+                Restore plan
+              </Button>
+            )}
+            {clearing ? (
+              <ConfirmAction
+                label="Clear workout plan"
+                title="Clear the saved exercise plan?"
+                disabled={pending}
+                action={savePlan}
+              >
+                The workout will return to the automatic queue. Logged sets are
+                kept.
+              </ConfirmAction>
+            ) : editing ? (
+              <Button type="submit" form="workout-plan" disabled={pending}>
+                Done editing
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                disabled={pending}
+                variant="outline"
+                onClick={() => {
+                  setDraft(plan);
+                  failPlan("");
+                  announcePlan("");
+                }}
+              >
+                <Edit3 aria-hidden="true" />
+                Edit workout
+              </Button>
+            )}
           </div>
-          {plan.length === 0 && <p>No exercises planned.</p>}
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {plan.map((entry) => {
-              const exercise = exercises.find(
-                (item) => item.id === entry.exerciseId,
-              );
-              return (
-                exercise &&
-                exerciseCard(
-                  exercise,
-                  entry.targetSets ?? exercise.setsPerSession ?? 3,
-                )
-              );
-            })}
-          </ul>
-          {editing && (
-            <>
-              <WorkoutPlanEditor
-                sessionId={sessionId}
-                plan={plan}
-                exercises={exercises}
-                available={setup.exercises}
-              />
-              <ManageWorkout
-                session={session}
-                sets={workoutSets}
-                exercises={exercises}
-              />
-            </>
+          {editing ? (
+            <ManageWorkout
+              session={session}
+              sets={workoutSets}
+              exercises={exercises}
+            >
+              {cards}
+            </ManageWorkout>
+          ) : (
+            cards
           )}
           {planNotice && <p role="status">{planNotice}</p>}
           {planError && <p role="alert">{planError}</p>}
-          <details hidden={editing}>
+          <details>
             <summary className="cursor-pointer font-semibold">
               Exercise gallery
             </summary>
-            {plan.length >= workoutPlanLimit && (
+            {displayedPlan.length >= workoutPlanLimit && (
               <p>The workout plan is full.</p>
             )}
             {setup.exercises.every((exercise) =>
@@ -524,14 +634,7 @@ export function Dashboard({
               <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {setup.exercises
                   .filter((exercise) => !exerciseIds.has(exercise.id))
-                  .map((exercise) =>
-                    exerciseCard(
-                      exercise,
-                      exercise.setsPerSession ?? 3,
-                      undefined,
-                      true,
-                    ),
-                  )}
+                  .map((exercise) => exerciseCard(exercise, { canAdd: true }))}
               </ul>
             )}
           </details>

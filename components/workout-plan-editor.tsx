@@ -1,265 +1,119 @@
-"use client";
-
-import { ArrowDown, ArrowUp, Minus, Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { api, read } from "@/lib/api/client";
+import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import type { Exercise } from "@/lib/gym/schemas";
-import {
-  type PlannedExercise,
-  plannedVisit,
-  workoutPlan,
-  workoutPlanLimit,
-} from "@/lib/workouts/schemas";
+import type { PlannedExercise } from "@/lib/workouts/schemas";
 import { Button } from "./ui/button";
-import { ConfirmAction } from "./ui/confirm-action";
 
-export function WorkoutPlanEditor({
-  sessionId,
-  plan,
-  exercises,
-  available,
+export function PlanFields({
+  exercise,
+  draft,
+  index,
+  onChange,
+  busy,
 }: {
-  sessionId: string;
-  plan: PlannedExercise[];
-  exercises: Exercise[];
-  available: Exercise[];
+  exercise: Exercise;
+  draft: PlannedExercise[];
+  index: number;
+  onChange: (items: PlannedExercise[]) => void;
+  busy: boolean;
 }) {
-  const router = useRouter();
-  const [draft, setDraft] = useState(plan);
-  const [choice, setChoice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const remaining = available.filter(
-    (exercise) => !draft.some((item) => item.exerciseId === exercise.id),
-  );
-  function update(
-    exerciseId: string,
-    changes: Omit<PlannedExercise, "exerciseId">,
-  ) {
-    setDraft((items) =>
-      items.map((item) =>
-        item.exerciseId === exerciseId ? { ...item, ...changes } : item,
-      ),
+  const item = draft[index];
+  if (!item) return null;
+  const { name } = exercise;
+  function update(changes: Omit<PlannedExercise, "exerciseId">) {
+    onChange(
+      draft.map((entry, i) => (i === index ? { ...entry, ...changes } : entry)),
     );
   }
-  function move(from: number, to: number) {
+  function move(to: number) {
     const next = [...draft];
-    const [item] = next.splice(from, 1);
-    if (!item) return;
-    next.splice(to, 0, item);
-    setDraft(next);
+    const [entry] = next.splice(index, 1);
+    if (!entry) return;
+    next.splice(to, 0, entry);
+    onChange(next);
   }
-  async function save(exercises: PlannedExercise[]) {
-    const json = workoutPlan.parse({ exercises });
-    await read(
-      api.v1.workouts.sessions[":sessionId"].plan.$put({
-        param: { sessionId },
-        json,
-      }),
-      plannedVisit,
-    );
-    setDraft(exercises);
-    setChoice("");
-    router.refresh();
-  }
-  const clearing = draft.length === 0 && plan.length > 0;
   return (
-    <section className="panel w-full">
-      <h2>Edit plan</h2>
-      <form
-        className="mt-3 grid gap-3"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (clearing) return;
-          setBusy(true);
-          setError("");
-          try {
-            await save(draft);
-          } catch (cause) {
-            setError(
-              cause instanceof Error
-                ? cause.message
-                : "Could not save the plan.",
-            );
-          } finally {
-            setBusy(false);
-          }
-        }}
+    <fieldset
+      disabled={busy}
+      className="mt-auto grid min-w-0 grid-cols-2 gap-2 border-t p-3"
+    >
+      <legend className="sr-only">{name} targets</legend>
+      <Button
+        type="button"
+        variant="destructive"
+        size="touch"
+        className="absolute top-2 left-2 min-w-12 shadow-sm"
+        aria-label={`Remove ${name} from plan`}
+        onClick={() => onChange(draft.filter((entry) => entry !== item))}
       >
-        {draft.length === 0 && (
-          <p>The automatic queue is used when the plan is empty.</p>
-        )}
-        <ol className="grid gap-2">
-          {draft.map((item, index) => {
-            const exercise = exercises.find(
-              (entry) => entry.id === item.exerciseId,
-            );
-            const name = exercise?.name ?? "Exercise";
-            return (
-              <li key={item.exerciseId} className="rounded-lg border p-3">
-                <fieldset disabled={busy} className="grid gap-2">
-                  <legend className="px-1 font-semibold">{name}</legend>
-                  {!available.some((entry) => entry.id === item.exerciseId) && (
-                    <p className="text-sm text-muted-foreground">
-                      Equipment unavailable at this gym
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-3">
-                    <label>
-                      Target sets
-                      <input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={item.targetSets ?? ""}
-                        placeholder={String(exercise?.setsPerSession ?? 3)}
-                        onChange={(event) =>
-                          update(item.exerciseId, {
-                            targetSets:
-                              event.target.value === ""
-                                ? null
-                                : event.target.valueAsNumber,
-                          })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Target weight
-                      <input
-                        type="number"
-                        min={0}
-                        max={10000}
-                        step="0.01"
-                        value={item.targetWeight ?? ""}
-                        onChange={(event) =>
-                          update(item.exerciseId, {
-                            targetWeight:
-                              event.target.value === ""
-                                ? null
-                                : event.target.valueAsNumber,
-                          })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Notes
-                      <input
-                        maxLength={500}
-                        value={item.notes ?? ""}
-                        onChange={(event) =>
-                          update(item.exerciseId, {
-                            notes: event.target.value || null,
-                          })
-                        }
-                      />
-                    </label>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={index === 0}
-                      aria-label={`Move ${name} up`}
-                      onClick={() => move(index, index - 1)}
-                    >
-                      <ArrowUp aria-hidden="true" /> Move up
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={index === draft.length - 1}
-                      aria-label={`Move ${name} down`}
-                      onClick={() => move(index, index + 1)}
-                    >
-                      <ArrowDown aria-hidden="true" /> Move down
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      aria-label={`Remove ${name} from plan`}
-                      onClick={() =>
-                        setDraft(
-                          draft.filter(
-                            (entry) => entry.exerciseId !== item.exerciseId,
-                          ),
-                        )
-                      }
-                    >
-                      <Minus aria-hidden="true" /> Remove
-                    </Button>
-                  </div>
-                </fieldset>
-              </li>
-            );
-          })}
-        </ol>
-        {remaining.length > 0 && draft.length < workoutPlanLimit && (
-          <div className="flex flex-wrap items-end gap-2">
-            <label>
-              Exercise
-              <select
-                value={choice}
-                disabled={busy}
-                onChange={(event) => setChoice(event.target.value)}
-              >
-                <option value="">Choose an exercise</option>
-                {remaining.map((exercise) => (
-                  <option key={exercise.id} value={exercise.id}>
-                    {exercise.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button
-              type="button"
-              variant="outline"
-              size="touch"
-              disabled={!choice || busy}
-              onClick={() => {
-                setDraft([...draft, { exerciseId: choice }]);
-                setChoice("");
-              }}
-            >
-              <Plus aria-hidden="true" /> Add to plan
-            </Button>
-          </div>
-        )}
-        {error && <p role="alert">{error}</p>}
-        <div className="flex flex-wrap gap-2">
-          {clearing ? (
-            <ConfirmAction
-              label="Clear workout plan"
-              title="Clear the saved exercise plan?"
-              action={() => save([])}
-            >
-              The workout will return to the automatic queue. Logged sets are
-              kept.
-            </ConfirmAction>
-          ) : (
-            <Button
-              type="submit"
-              size="touch"
-              disabled={busy || draft.length === 0}
-            >
-              Save plan
-            </Button>
-          )}
-          <Button
-            type="button"
-            size="touch"
-            variant="outline"
-            disabled={busy}
-            onClick={() => {
-              setDraft(plan);
-              setChoice("");
-              setError("");
-            }}
-          >
-            Cancel
-          </Button>
-        </div>
-      </form>
-    </section>
+        <Minus aria-hidden="true" />
+      </Button>
+      <label>
+        Target sets
+        <input
+          type="number"
+          min={1}
+          max={100}
+          value={item.targetSets ?? ""}
+          placeholder={String(exercise?.setsPerSession ?? 3)}
+          onChange={(event) =>
+            update({
+              targetSets:
+                event.target.value === "" ? null : event.target.valueAsNumber,
+            })
+          }
+        />
+      </label>
+      <label>
+        Target weight
+        <input
+          type="number"
+          min={0}
+          max={10000}
+          step="0.01"
+          value={item.targetWeight ?? ""}
+          onChange={(event) =>
+            update({
+              targetWeight:
+                event.target.value === "" ? null : event.target.valueAsNumber,
+            })
+          }
+        />
+      </label>
+      <label className="col-span-2">
+        Notes
+        <input
+          maxLength={500}
+          value={item.notes ?? ""}
+          onChange={(event) =>
+            update({
+              notes: event.target.value || null,
+            })
+          }
+        />
+      </label>
+
+      <div className="col-span-2 flex justify-end gap-1 text-muted-foreground">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={index === 0}
+          aria-label={`Move ${name} up`}
+          onClick={() => move(index - 1)}
+        >
+          <ArrowUp aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={index === draft.length - 1}
+          aria-label={`Move ${name} down`}
+          onClick={() => move(index + 1)}
+        >
+          <ArrowDown aria-hidden="true" />
+        </Button>
+      </div>
+    </fieldset>
   );
 }

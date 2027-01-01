@@ -213,7 +213,6 @@ export function ManageWorkout({
       aria-label="Workout controls"
       className="mb-4 flex flex-wrap items-start gap-2"
     >
-      {children}
       <div className="w-full">
         <div className="panel">
           <form
@@ -271,6 +270,7 @@ export function ManageWorkout({
           {error && <p role="alert">{error}</p>}
         </div>
       </div>
+      {children}
       {sets.length > 0 && (
         <div className="w-full">
           <h2>Logged sets</h2>

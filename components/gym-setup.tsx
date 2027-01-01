@@ -16,6 +16,7 @@ import { saveExercise, saveType } from "@/lib/actions";
 import { api, read } from "@/lib/api/client";
 import { tokenResult } from "@/lib/api/client-schemas";
 import {
+  defaultRepeatHours,
   type Exercise,
   exercise,
   exerciseInput,
@@ -46,14 +47,15 @@ function Targets({ item }: { item?: Exercise }) {
   return (
     <div className="grid grid-cols-2 gap-2">
       <label>
-        Repeat after (hours)
+        Repeat after (hours){" "}
+        <span className="text-xs">48 = one full day off</span>
         <input
           type="number"
           name="hours"
           required
           min={0}
           max={8760}
-          defaultValue={item?.minIntervalForRepeat ?? 48}
+          defaultValue={item?.minIntervalForRepeat ?? defaultRepeatHours}
         />
       </label>
       <label>
