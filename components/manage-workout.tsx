@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { api, read } from "@/lib/api/client";
 import type { Exercise } from "@/lib/gym/schemas";
+import { metrics as formatMetrics } from "@/lib/workouts/metrics";
 import {
   set,
   setKey,
@@ -26,13 +27,7 @@ function SetRow({ row, name }: { row: WorkoutSet; name: string }) {
   const [error, setError] = useState("");
   const current = row.performance;
   const param = { id: row.id, sessionId: row.sessionId };
-  const metrics =
-    current.kind === "strength"
-      ? `${current.weight} lb × ${current.reps}`
-      : current.kind === "cardio"
-        ? `${current.seconds}s · ${current.meters}m`
-        : `${current.seconds}s`;
-
+  const metrics = formatMetrics(current);
   return (
     <li className="grid gap-2 border-t py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

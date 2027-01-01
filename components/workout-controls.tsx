@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useState } from "react";
+import type { ReactNode, Ref } from "react";
 import type { Settings } from "@/lib/gym/schemas";
 import type { Performance } from "@/lib/workouts/schemas";
 import { SetEditor } from "./set-editor";
@@ -9,6 +9,8 @@ import {
 
 export function WorkoutControls({
   active,
+  value,
+  onChange,
   upcoming,
   settings,
   picker,
@@ -19,6 +21,8 @@ export function WorkoutControls({
   ...shared
 }: {
   active: ExerciseSummary;
+  value: Performance;
+  onChange: (value: Performance) => void;
   upcoming: ExerciseSummary | undefined;
   settings: Settings;
   picker: Ref<HTMLDivElement>;
@@ -30,11 +34,10 @@ export function WorkoutControls({
   onSelect: (id: string) => void;
   onDone: (value: Performance) => void;
 }) {
-  const [value, setValue] = useState(active.baseline);
   return (
     <>
       <div className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-3">
-        <WorkoutExerciseCard {...shared} {...active} current value={value} />
+        <WorkoutExerciseCard {...shared} {...active} current />
         {upcoming && (
           <WorkoutExerciseCard {...shared} {...upcoming} current={false} />
         )}
@@ -45,7 +48,7 @@ export function WorkoutControls({
           <SetEditor
             settings={settings}
             value={value}
-            onChange={setValue}
+            onChange={onChange}
             pending={shared.pending}
             onDone={onDone}
           />

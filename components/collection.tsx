@@ -53,9 +53,9 @@ export function equipmentCard(
     name: item.name,
     detail:
       config.kind === "linear"
-        ? `${config.min}–${config.max} lb · ${config.increment} lb steps`
+        ? `${config.min}–${config.max} · ${config.increment} steps`
         : config.kind === "custom"
-          ? `${config.weights.join(" · ")} lb`
+          ? config.weights.join(" · ")
           : config.kind,
     pictures: photos(data, item.id, item.name, "machine-type"),
   };

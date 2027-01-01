@@ -27,11 +27,11 @@ import {
   previewSource,
 } from "./collection";
 import { ManageWorkout } from "./manage-workout";
+import { PlanSummary } from "./plan-summary";
 import { SetProgress } from "./set-progress";
 import { Button } from "./ui/button";
 import { ConfirmAction } from "./ui/confirm-action";
 import { WorkoutControls } from "./workout-controls";
-import { metrics } from "./workout-exercise-card";
 import { PlanFields } from "./workout-plan-editor";
 
 export function Dashboard({
@@ -104,31 +104,27 @@ export function Dashboard({
   const sets = byExercise.get(itemKey) ?? [];
   const completed = sets.filter((s) => s.sessionId === sessionId).length;
   const current = queue.find((q) => q.exercise.id === itemKey);
-  const planned = current?.planned;
-  function cardData(
-    exercise: (typeof setup.exercises)[number],
-    settings: (typeof setup.machineTypes)[number]["settings"],
-    entry?: (typeof queue)[number],
-  ) {
-    const history = byExercise.get(exercise.id) ?? [];
-    const baseline =
-      !history.length && entry
-        ? entry.baseline
-        : suggestedSet(
-            settings,
-            history[0]?.performance,
-            exercise.numberPerSet,
-          );
-    return {
-      card: movement(visuals, exercise),
-      sets: history,
-      baseline,
-      target: entry ? queueTarget(entry) : (exercise.setsPerSession ?? 3),
-      matchingTarget:
-        exercise.targetSetsBeforeLevelUp ?? 3 * (exercise.setsPerSession ?? 3),
-    };
+  function baselineFor(exercise: (typeof setup.exercises)[number]) {
+    const settings = catalogTypes.find(
+      (t) => t.id === exercise.machineTypeId,
+    )?.settings;
+    const last = byExercise.get(exercise.id)?.[0];
+    if (!last) {
+      const entry = queue.find((q) => q.exercise.id === exercise.id);
+      if (entry) return entry.baseline;
+    }
+    return (
+      settings &&
+      suggestedSet(settings, last?.performance, exercise.numberPerSet)
+    );
   }
-  const active = item && type && cardData(item, type.settings, current);
+  const baseline = item && baselineFor(item);
+  const editorKey = `${itemKey}:${sets[0]?.id ?? ""}:${JSON.stringify(baseline)}`;
+  const [adjustment, adjust] = useState<{
+    key: string;
+    value: Performance;
+  } | null>(null);
+  const value = adjustment?.key === editorKey ? adjustment.value : baseline;
   const exerciseIds = new Set(displayedPlan.map((entry) => entry.exerciseId));
   const lifetimeCount = (id: string) => byExercise.get(id)?.length ?? 0;
   const gallery = setup.exercises
@@ -150,6 +146,7 @@ export function Dashboard({
       scrollToPicker();
       return;
     }
+    adjust(null);
     scrollTarget.current = id;
     void choose(id);
     place("");
@@ -241,9 +238,6 @@ export function Dashboard({
         ? targetSets
         : (exercise.setsPerSession ?? 3);
     const lifetime = byExercise.get(exercise.id) ?? [];
-    const rows = canAdd
-      ? lifetime
-      : lifetime.filter((row) => row.sessionId === sessionId);
     const available = setup.exercises.some((entry) => entry.id === exercise.id);
     const card = movement(visuals, exercise);
     const thumbnails = card.pictures.filter(
@@ -292,21 +286,31 @@ export function Dashboard({
                 {card.detail}
               </span>
             )}
-            <SetProgress
-              completed={rows.length}
-              target={canAdd ? undefined : goal}
-              lifetimeMax={galleryMax}
-            />
+            {canAdd ? (
+              <SetProgress
+                completed={lifetime.length}
+                target={undefined}
+                lifetimeMax={galleryMax}
+              />
+            ) : (
+              <PlanSummary
+                sets={lifetime}
+                sessionId={sessionId}
+                value={exercise.id === itemKey ? value : baselineFor(exercise)}
+                target={goal}
+                matchingTarget={
+                  exercise.targetSetsBeforeLevelUp ??
+                  3 * (exercise.setsPerSession ?? 3)
+                }
+                notes={
+                  !editing && planIndex !== undefined
+                    ? displayedPlan[planIndex]?.notes
+                    : undefined
+                }
+              />
+            )}
             {!available && (
               <span className="text-sm">Equipment unavailable</span>
-            )}
-            {!canAdd && rows.length > 0 && (
-              <span className="text-sm text-muted-foreground">
-                {rows
-                  .toReversed()
-                  .map((row) => metrics(row.performance))
-                  .join(" · ")}
-              </span>
             )}
           </span>
         </button>
@@ -429,17 +433,24 @@ export function Dashboard({
       </header>
       {finishError && <p role="alert">{finishError}</p>}
       <div className="workout-grid">
-        {active && type ? (
+        {item && type && value ? (
           <WorkoutControls
-            key={`${itemKey}:${sets[0]?.id ?? ""}:${JSON.stringify(active.baseline)}`}
-            active={active}
+            key={editorKey}
+            value={value}
+            onChange={(value) => adjust({ key: editorKey, value })}
+            active={{
+              card: movement(visuals, item),
+              completed,
+              target: current
+                ? queueTarget(current)
+                : (item.setsPerSession ?? 3),
+            }}
             upcoming={
-              upcoming &&
-              cardData(
-                upcoming.exercise,
-                upcoming.machineType.settings,
-                upcoming,
-              )
+              upcoming && {
+                card: movement(visuals, upcoming.exercise),
+                completed: upcoming.completed,
+                target: queueTarget(upcoming),
+              }
             }
             sessionId={sessionId}
             settings={type.settings}
@@ -474,10 +485,6 @@ export function Dashboard({
                 />
               </details>
             )}
-            {planned?.targetWeight != null && (
-              <p>Target weight · {planned.targetWeight}</p>
-            )}
-            {planned?.notes && <p>{planned.notes}</p>}
           </WorkoutControls>
         ) : (
           <section className="panel workout">

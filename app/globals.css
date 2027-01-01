@@ -277,15 +277,6 @@ nav {
   color: var(--muted-foreground);
   font-size: 0.86rem;
 }
-.progress > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 0.5rem;
-}
-.exercise-content .progress {
-  font-size: inherit;
-}
 .progress meter {
   width: 100%;
   height: 11px;

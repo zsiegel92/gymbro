@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { start } from "@/lib/actions";
 import type { Setup } from "@/lib/gym/schemas";
 import { workoutDetailPath } from "@/lib/workouts/links";
+import { metrics as formatMetrics } from "@/lib/workouts/metrics";
 import type {
   PlannedExercise,
   VisitSummary,
@@ -36,11 +37,7 @@ function localDay() {
     .slice(0, 10);
 }
 function metrics({ performance: p }: WorkoutSet) {
-  return p.kind === "strength"
-    ? `${p.weight} lb × ${p.reps}`
-    : p.kind === "cardio"
-      ? `${p.seconds}s · ${p.meters}m`
-      : `${p.seconds}s`;
+  return formatMetrics(p);
 }
 export function Sessions({
   data,
