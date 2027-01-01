@@ -153,16 +153,12 @@ function Step({
 
 export function StrengthPad({
   value,
-  baseline,
   options,
-  increaseOnly,
   previewCount = 2,
   onChange,
 }: {
   value: StrengthPerformance;
-  baseline: StrengthPerformance;
   options: number[];
-  increaseOnly: boolean;
   previewCount?: number;
   onChange: (set: StrengthPerformance) => void;
 }) {
@@ -186,25 +182,17 @@ export function StrengthPad({
   const weightHint = bodyweight
     ? "Bodyweight exercise. Only reps can change."
     : "This exercise has no adjustable weight.";
-  const minReps = increaseOnly ? baseline.reps : 0;
 
   function adjustedWeight(start: number, sign: number) {
     if (fixedWeight) return start;
     if (sign < 0) {
-      if (increaseOnly) return start;
       return options.findLast((weight) => weight < start) ?? start;
     }
-    return (
-      options.find(
-        (weight) =>
-          weight > start && (!increaseOnly || weight >= baseline.weight),
-      ) ?? start
-    );
+    return options.find((weight) => weight > start) ?? start;
   }
 
   function adjustedReps(start: number, sign: number) {
-    if (increaseOnly && sign < 0) return start;
-    return clamp(start + sign, minReps, 500);
+    return clamp(start + sign, 0, 500);
   }
 
   const steps = { weight: adjustedWeight, reps: adjustedReps };
@@ -215,7 +203,7 @@ export function StrengthPad({
     if (next !== value[axis]) onChange({ ...value, [axis]: next });
   }
 
-  const label = increaseOnly ? "Increment up" : "Modify";
+  const label = "Modify";
   const weightReading = bodyweight ? "Bodyweight" : `${value.weight} weight`;
   const repsReading = `${value.reps} reps`;
   const readings = (
@@ -246,13 +234,9 @@ export function StrengthPad({
   }
 
   function edge(direction: Direction) {
-    const { axis, sign } = directions[direction];
+    const { axis } = directions[direction];
     const unavailable =
-      axis === "weight" && fixedWeight
-        ? weightHint
-        : increaseOnly && sign < 0
-          ? "Use Modify to decrease the set."
-          : undefined;
+      axis === "weight" && fixedWeight ? weightHint : undefined;
     return (
       <Step
         direction={direction}
@@ -352,10 +336,8 @@ export function StrengthPad({
     const start = drag.current;
     if (!start || !event.currentTarget.hasPointerCapture(event.pointerId))
       return;
-    const dx = fixedWeight ? 0 : event.clientX - start.x;
-    const dy = start.y - event.clientY;
-    const x = increaseOnly ? Math.max(0, dx) : dx;
-    const y = increaseOnly ? Math.max(0, dy) : dy;
+    const x = fixedWeight ? 0 : event.clientX - start.x;
+    const y = start.y - event.clientY;
     const { vertical, direction, travel } = padMotion(x, y, start);
     // Follow the pointer within the grip area without rendering the preview tree on every move.
     event.currentTarget.style.translate = `clamp(calc(-1 * var(--grip-limit)), ${x * 0.65}px, var(--grip-limit)) ${clamp(-y * 0.65, -26, 26)}px`;
@@ -372,7 +354,7 @@ export function StrengthPad({
   return (
     <div
       ref={frameRef}
-      className="pad-frame relative grid min-w-0 justify-items-center"
+      className="relative grid min-w-0 justify-items-center"
       style={{ paddingBlock: count * 30 }}
     >
       <div className="@container w-full max-w-80 min-w-0">
@@ -389,14 +371,12 @@ export function StrengthPad({
             data-axis={
               active === "center" ? undefined : directions[active].axis
             }
-            data-increase-only={increaseOnly}
             data-fixed={fixedWeight}
           />
           {edge("up")}
           {edge("left")}
           <Button
             className="pad-center rounded-xl px-1 font-semibold"
-            variant={increaseOnly ? "outline" : "default"}
             type="button"
             aria-label={`${label}, ${weightReading}, ${repsReading}`}
             aria-describedby={hintId}

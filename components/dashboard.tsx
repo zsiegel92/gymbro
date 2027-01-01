@@ -142,8 +142,10 @@ export function Dashboard({
       entry.completed < queueTarget(entry),
   );
   function select(id: string) {
-    void choose(id);
-    place("");
+    if (id !== itemKey) {
+      void choose(id);
+      place("");
+    }
     requestAnimationFrame(() =>
       currentExercise.current?.scrollIntoView({
         behavior: "smooth",
@@ -436,6 +438,9 @@ export function Dashboard({
               sessionId={sessionId}
               completed={completed}
               target={targetSets}
+              current
+              onSelect={select}
+              pending={pending}
             />
             {upcoming && (
               <WorkoutExerciseCard
@@ -443,7 +448,8 @@ export function Dashboard({
                 sessionId={sessionId}
                 completed={upcoming.completed}
                 target={queueTarget(upcoming)}
-                onSwitch={() => select(upcoming.exercise.id)}
+                current={false}
+                onSelect={select}
                 pending={pending}
               />
             )}
