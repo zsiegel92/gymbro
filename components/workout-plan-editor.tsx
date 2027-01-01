@@ -34,19 +34,11 @@ export function PlanFields({
   return (
     <fieldset
       disabled={busy}
-      className="mt-auto grid min-w-0 grid-cols-2 gap-2 border-t p-3"
+      className="grid min-w-0 grid-cols-2 gap-2 bg-surface p-3"
     >
-      <legend className="sr-only">{name} targets</legend>
-      <Button
-        type="button"
-        variant="destructive"
-        size="touch"
-        className="absolute top-2 left-2 min-w-12 shadow-sm"
-        aria-label={`Remove ${name} from plan`}
-        onClick={() => onChange(draft.filter((entry) => entry !== item))}
-      >
-        <Minus aria-hidden="true" />
-      </Button>
+      <legend className="max-w-full px-1 font-semibold wrap-anywhere">
+        {index + 1}. {name}
+      </legend>
       <label>
         Target sets
         <input
@@ -54,7 +46,7 @@ export function PlanFields({
           min={1}
           max={100}
           value={item.targetSets ?? ""}
-          placeholder={String(exercise?.setsPerSession ?? 3)}
+          placeholder={String(exercise.setsPerSession ?? 3)}
           onChange={(event) =>
             update({
               targetSets:
@@ -92,7 +84,18 @@ export function PlanFields({
         />
       </label>
 
-      <div className="col-span-2 flex justify-end gap-1 text-muted-foreground">
+      <div className="col-span-2 flex flex-wrap items-center gap-1 text-muted-foreground">
+        <Button
+          type="button"
+          variant="destructive"
+          size="touch"
+          className="mr-auto"
+          aria-label={`Remove ${name} from plan`}
+          onClick={() => onChange(draft.filter((_, i) => i !== index))}
+        >
+          <Minus aria-hidden="true" /> Remove
+        </Button>
+
         <Button
           type="button"
           variant="ghost"

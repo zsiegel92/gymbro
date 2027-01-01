@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { api, read } from "@/lib/api/client";
 import type { Exercise } from "@/lib/gym/schemas";
 import { metrics as formatMetrics } from "@/lib/workouts/metrics";
@@ -172,12 +172,10 @@ export function ManageWorkout({
   session,
   sets,
   exercises,
-  children,
 }: {
   session: Visit;
   sets: WorkoutSet[];
   exercises: Exercise[];
-  children?: ReactNode;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -265,7 +263,6 @@ export function ManageWorkout({
           {error && <p role="alert">{error}</p>}
         </div>
       </div>
-      {children}
       {sets.length > 0 && (
         <div className="w-full">
           <h2>Logged sets</h2>

@@ -223,20 +223,10 @@ export function Dashboard({
   }
   function exerciseCard(
     exercise: (typeof setup.exercises)[number],
-    {
-      canAdd = false,
-      planIndex,
-      targetSets,
-    }: {
-      canAdd?: boolean;
-      planIndex?: number;
-      targetSets?: number | null | undefined;
-    },
+    entry?: (typeof plan)[number],
   ) {
-    const goal =
-      targetSets && targetSets > 0
-        ? targetSets
-        : (exercise.setsPerSession ?? 3);
+    const canAdd = !entry;
+    const goal = entry?.targetSets ?? exercise.setsPerSession ?? 3;
     const lifetime = byExercise.get(exercise.id) ?? [];
     const available = setup.exercises.some((entry) => entry.id === exercise.id);
     const card = movement(visuals, exercise);
@@ -302,11 +292,7 @@ export function Dashboard({
                   exercise.targetSetsBeforeLevelUp ??
                   3 * (exercise.setsPerSession ?? 3)
                 }
-                notes={
-                  !editing && planIndex !== undefined
-                    ? displayedPlan[planIndex]?.notes
-                    : undefined
-                }
+                notes={entry?.notes}
               />
             )}
             {!available && (
@@ -321,15 +307,6 @@ export function Dashboard({
         >
           Details <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
-        {draft && planIndex !== undefined && (
-          <PlanFields
-            exercise={exercise}
-            draft={draft}
-            index={planIndex}
-            onChange={setDraft}
-            busy={pending}
-          />
-        )}
         {canAdd && (
           <Button
             type="button"
@@ -396,12 +373,18 @@ export function Dashboard({
           const exercise = exercises.find(
             (item) => item.id === entry.exerciseId,
           );
+          if (!exercise) return null;
+          if (!draft) return exerciseCard(exercise, entry);
           return (
-            exercise &&
-            exerciseCard(exercise, {
-              targetSets: entry.targetSets,
-              planIndex: index,
-            })
+            <li key={exercise.id} className="min-w-0">
+              <PlanFields
+                exercise={exercise}
+                draft={draft}
+                index={index}
+                onChange={setDraft}
+                busy={pending}
+              />
+            </li>
           );
         })}
       </ul>
@@ -522,6 +505,7 @@ export function Dashboard({
                 Restore plan
               </Button>
             )}
+            {/* Keep the edit click from submitting the newly mounted save button. */}
             {clearing ? (
               <ConfirmAction
                 label="Clear workout plan"
@@ -533,11 +517,17 @@ export function Dashboard({
                 kept.
               </ConfirmAction>
             ) : editing ? (
-              <Button type="submit" form="workout-plan" disabled={pending}>
+              <Button
+                key="save-plan"
+                type="submit"
+                form="workout-plan"
+                disabled={pending}
+              >
                 Done editing
               </Button>
             ) : (
               <Button
+                key="edit-plan"
                 type="button"
                 disabled={pending}
                 variant="outline"
@@ -552,17 +542,7 @@ export function Dashboard({
               </Button>
             )}
           </div>
-          {editing ? (
-            <ManageWorkout
-              session={session}
-              sets={workoutSets}
-              exercises={exercises}
-            >
-              {cards}
-            </ManageWorkout>
-          ) : (
-            cards
-          )}
+          {cards}
           {planNotice && <p role="status">{planNotice}</p>}
           {planError && <p role="alert">{planError}</p>}
           <details>
@@ -578,12 +558,17 @@ export function Dashboard({
               </p>
             ) : (
               <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {gallery.map((exercise) =>
-                  exerciseCard(exercise, { canAdd: true }),
-                )}
+                {gallery.map((exercise) => exerciseCard(exercise))}
               </ul>
             )}
           </details>
+          {editing && (
+            <ManageWorkout
+              session={session}
+              sets={workoutSets}
+              exercises={exercises}
+            />
+          )}
         </section>
       </div>
     </>
