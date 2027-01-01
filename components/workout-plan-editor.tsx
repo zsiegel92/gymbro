@@ -34,11 +34,9 @@ export function PlanFields({
   return (
     <fieldset
       disabled={busy}
-      className="grid min-w-0 grid-cols-2 gap-2 bg-surface p-3"
+      className="grid min-w-0 grid-cols-2 gap-2 rounded-none border-0 border-t bg-muted/50 p-3"
     >
-      <legend className="max-w-full px-1 font-semibold wrap-anywhere">
-        {index + 1}. {name}
-      </legend>
+      <legend className="sr-only">Edit {name}</legend>
       <label>
         Target sets
         <input
@@ -100,6 +98,7 @@ export function PlanFields({
           type="button"
           variant="ghost"
           size="icon"
+          className="size-11"
           disabled={index === 0}
           aria-label={`Move ${name} up`}
           onClick={() => move(index - 1)}
@@ -110,6 +109,7 @@ export function PlanFields({
           type="button"
           variant="ghost"
           size="icon"
+          className="size-11"
           disabled={index === draft.length - 1}
           aria-label={`Move ${name} down`}
           onClick={() => move(index + 1)}

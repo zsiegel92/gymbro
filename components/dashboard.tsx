@@ -223,9 +223,10 @@ export function Dashboard({
   }
   function exerciseCard(
     exercise: (typeof setup.exercises)[number],
-    entry?: (typeof plan)[number],
+    planIndex?: number,
   ) {
-    const canAdd = !entry;
+    const canAdd = planIndex === undefined;
+    const entry = canAdd ? undefined : displayedPlan[planIndex];
     const goal = entry?.targetSets ?? exercise.setsPerSession ?? 3;
     const lifetime = byExercise.get(exercise.id) ?? [];
     const available = setup.exercises.some((entry) => entry.id === exercise.id);
@@ -292,7 +293,7 @@ export function Dashboard({
                   exercise.targetSetsBeforeLevelUp ??
                   3 * (exercise.setsPerSession ?? 3)
                 }
-                notes={entry?.notes}
+                notes={editing ? undefined : entry?.notes}
               />
             )}
             {!available && (
@@ -307,6 +308,15 @@ export function Dashboard({
         >
           Details <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
+        {draft && planIndex !== undefined && (
+          <PlanFields
+            exercise={exercise}
+            draft={draft}
+            index={planIndex}
+            onChange={setDraft}
+            busy={pending}
+          />
+        )}
         {canAdd && (
           <Button
             type="button"
@@ -373,19 +383,7 @@ export function Dashboard({
           const exercise = exercises.find(
             (item) => item.id === entry.exerciseId,
           );
-          if (!exercise) return null;
-          if (!draft) return exerciseCard(exercise, entry);
-          return (
-            <li key={exercise.id} className="min-w-0">
-              <PlanFields
-                exercise={exercise}
-                draft={draft}
-                index={index}
-                onChange={setDraft}
-                busy={pending}
-              />
-            </li>
-          );
+          return exercise && exerciseCard(exercise, index);
         })}
       </ul>
     </form>
