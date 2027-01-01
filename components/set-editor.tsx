@@ -1,33 +1,28 @@
 "use client";
 
-import { useState } from "react";
 import { type Settings, weights } from "@/lib/gym/schemas";
-import { matchingSets } from "@/lib/workouts/queue";
 import {
   type Performance,
   performance,
-  type WorkoutSet,
+  type StrengthPerformance,
 } from "@/lib/workouts/schemas";
 import { StrengthPad } from "./strength-pad";
 import { Button } from "./ui/button";
 
 type SetEditorProps = {
   settings: Settings;
-  baseline: Performance;
-  sets: WorkoutSet[];
-  target: number;
+  value: Performance;
+  onChange: (value: StrengthPerformance) => void;
   pending: boolean;
   onDone: (value: Performance) => void;
 };
 export function SetEditor({
   settings,
-  baseline,
-  sets,
-  target,
+  value,
+  onChange,
   pending,
   onDone,
 }: SetEditorProps) {
-  const [value, setValue] = useState(baseline);
   if (value.kind !== "strength")
     return (
       <form
@@ -74,7 +69,6 @@ export function SetEditor({
         </Button>
       </form>
     );
-  const progress = Math.min(target, matchingSets(sets, value, Date.now()));
   const available = weights(settings);
   const bodyweight = available.length === 1 && available[0] === 0;
   return (
@@ -91,21 +85,7 @@ export function SetEditor({
           <span>Reps</span>
         </div>
       </div>
-      <div className={`progress ${progress === target ? "full" : ""}`}>
-        <div>
-          <span>Matching sets · 30 days</span>
-          <strong>
-            {progress}/{target}
-          </strong>
-        </div>
-        <meter
-          min={0}
-          max={target}
-          value={progress}
-          aria-label="Qualifying sets over the last 30 days"
-        />
-      </div>
-      <StrengthPad value={value} options={available} onChange={setValue} />
+      <StrengthPad value={value} options={available} onChange={onChange} />
       <Button
         size="touch"
         type="button"

@@ -223,15 +223,12 @@ nav {
 .dashboard {
   padding-block: 38px 60px;
 }
-.dashboard-heading,
-.progress > div {
+.dashboard-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
   gap: 12px;
-}
-.dashboard-heading {
   margin-bottom: 22px;
 }
 .dashboard h1 {
@@ -279,6 +276,15 @@ nav {
 .progress {
   color: var(--muted-foreground);
   font-size: 0.86rem;
+}
+.progress > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+}
+.exercise-content .progress {
+  font-size: inherit;
 }
 .progress meter {
   width: 100%;
