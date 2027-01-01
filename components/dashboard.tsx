@@ -130,6 +130,11 @@ export function Dashboard({
       : (current?.baseline ??
         suggestedSet(type.settings, undefined, item?.numberPerSet)));
   const exerciseIds = new Set(displayedPlan.map((entry) => entry.exerciseId));
+  const lifetimeCount = (id: string) => byExercise.get(id)?.length ?? 0;
+  const gallery = setup.exercises
+    .filter((exercise) => !exerciseIds.has(exercise.id))
+    .sort((a, b) => lifetimeCount(b.id) - lifetimeCount(a.id));
+  const galleryMax = gallery[0] ? lifetimeCount(gallery[0].id) : 0;
   const nextExercise = queue
     .filter((q) => q.exercise.id !== item?.id && !q.readyAt)
     .find(
@@ -297,6 +302,7 @@ export function Dashboard({
             <SetProgress
               completed={rows.length}
               target={canAdd ? undefined : goal}
+              lifetimeMax={galleryMax}
             />
             {!available && (
               <span className="text-sm">Equipment unavailable</span>
@@ -624,22 +630,15 @@ export function Dashboard({
             {displayedPlan.length >= workoutPlanLimit && (
               <p>The workout plan is full.</p>
             )}
-            {setup.exercises.every((exercise) =>
-              exerciseIds.has(exercise.id),
-            ) ? (
+            {gallery.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">
                 No more exercises available to add at this gym.
               </p>
             ) : (
               <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {setup.exercises
-                  .filter((exercise) => !exerciseIds.has(exercise.id))
-                  .sort(
-                    (a, b) =>
-                      (byExercise.get(b.id)?.length ?? 0) -
-                      (byExercise.get(a.id)?.length ?? 0),
-                  )
-                  .map((exercise) => exerciseCard(exercise, { canAdd: true }))}
+                {gallery.map((exercise) =>
+                  exerciseCard(exercise, { canAdd: true }),
+                )}
               </ul>
             )}
           </details>
