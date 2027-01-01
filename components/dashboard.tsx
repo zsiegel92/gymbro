@@ -10,6 +10,7 @@ import { api, read } from "@/lib/api/client";
 import type { DashboardData } from "@/lib/api/client-schemas";
 import { exercise } from "@/lib/gym/schemas";
 import { workoutDetailPath } from "@/lib/workouts/links";
+import { isReady, queueTarget } from "@/lib/workouts/queue";
 import {
   appendPlanInput,
   type Performance,
@@ -84,10 +85,8 @@ export function Dashboard({
   const pending = saving || refreshing;
   const [planError, failPlan] = useState("");
   const [planNotice, announcePlan] = useState("");
-  function queueTarget(entry: (typeof queue)[number]) {
-    return entry.planned?.targetSets ?? entry.exercise.setsPerSession ?? 3;
-  }
-  const next = queue.find((q) => !q.readyAt && q.completed < queueTarget(q));
+  const ready = queue.filter(isReady);
+  const next = ready[0];
   const selectedId = exercise.shape.id.safeParse(selected).data;
   const selectedExercise = setup.exercises.find((e) => e.id === selectedId);
   const item = selectedExercise ?? next?.exercise ?? queue[0]?.exercise;
@@ -135,12 +134,7 @@ export function Dashboard({
     .filter((exercise) => !exerciseIds.has(exercise.id))
     .sort((a, b) => lifetimeCount(b.id) - lifetimeCount(a.id));
   const galleryMax = gallery[0] ? lifetimeCount(gallery[0].id) : 0;
-  const upcoming = queue.find(
-    (entry) =>
-      entry.exercise.id !== itemKey &&
-      !entry.readyAt &&
-      entry.completed < queueTarget(entry),
-  );
+  const upcoming = ready.find((entry) => entry.exercise.id !== itemKey);
   function select(id: string) {
     if (id !== itemKey) {
       void choose(id);

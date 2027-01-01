@@ -4,6 +4,7 @@ import { defaultRepeatHours, type Setup, weights } from "../gym/schemas";
 import {
   type Performance,
   type PlannedExercise,
+  type QueueItem,
   queueItem,
   suggestedSet,
   type WorkoutSet,
@@ -17,6 +18,14 @@ function recoveredAt(last: number, hours = defaultRepeatHours) {
   const local = new TZDate(last, "America/New_York");
   local.setDate(local.getDate() + 2);
   return local.setHours(0, 0, 0, 0);
+}
+
+export function queueTarget(entry: QueueItem) {
+  return entry.planned?.targetSets ?? entry.exercise.setsPerSession ?? 3;
+}
+
+export function isReady(entry: QueueItem) {
+  return !entry.readyAt && entry.completed < queueTarget(entry);
 }
 
 export function buildQueue(
@@ -48,9 +57,13 @@ export function buildQueue(
     }
   }
 
+  const plannedExercises = new Map(
+    plan.map((entry, index) => [entry.exerciseId, { entry, index }]),
+  );
   const candidates = setup.exercises.flatMap((exercise) => {
     const machineType = types.get(exercise.machineTypeId);
-    const planned = plan.find((item) => item.exerciseId === exercise.id);
+    const planItem = plannedExercises.get(exercise.id);
+    const planned = planItem?.entry;
     if (!machineType || (plan.length ? !planned : !exercise.inRotation))
       return [];
     const sets = (byExercise.get(exercise.id) ?? []).sort(
@@ -63,9 +76,10 @@ export function buildQueue(
       lastPerformed,
       ...exercise.muscleIds.map((id) => recent.get(id) ?? 0),
     );
-    const completed = sessionId
-      ? sets.filter((s) => s.sessionId === sessionId).length
-      : 0;
+    const sessionSets = sessionId
+      ? sets.filter((s) => s.sessionId === sessionId)
+      : [];
+    const completed = sessionSets.length;
     const until = Math.max(
       lastPerformed
         ? recoveredAt(lastPerformed, exercise.minIntervalForRepeat)
@@ -104,23 +118,22 @@ export function buildQueue(
           ...exercise.muscleIds.map((id) => priority.get(id) ?? 0),
         ),
         lastPerformed,
+        lastInSession: sessionSets[0],
+        planIndex: planItem?.index ?? 0,
       },
     ];
   });
 
-  if (plan.length) {
-    const items = new Map(candidates.map((item) => [item.exercise.id, item]));
-    return queueItem
-      .array()
-      .parse(plan.flatMap(({ exerciseId }) => items.get(exerciseId) ?? []));
-  }
   candidates.sort(
     (a, b) =>
-      Number(a.completed >= (a.exercise.setsPerSession ?? 3) || !!a.readyAt) -
-        Number(
-          b.completed >= (b.exercise.setsPerSession ?? 3) || !!b.readyAt,
-        ) ||
-      Number(b.completed > 0) - Number(a.completed > 0) ||
+      Number(isReady(b)) - Number(isReady(a)) ||
+      a.completed - b.completed ||
+      // The oldest last set has the most intervening sets in this workout.
+      (a.lastInSession && b.lastInSession
+        ? a.lastInSession.createdAt.localeCompare(b.lastInSession.createdAt) ||
+          a.lastInSession.id.localeCompare(b.lastInSession.id)
+        : 0) ||
+      a.planIndex - b.planIndex ||
       b.score - a.score ||
       a.lastPerformed - b.lastPerformed ||
       a.exercise.name.localeCompare(b.exercise.name) ||

@@ -105,12 +105,13 @@ test("validates weight grids and enumerates fractional options without drift", (
   );
 });
 
-test("a visit keeps its partially completed exercise and marks overlapping movements", () => {
+test("a visit prioritizes unstarted ready exercises and marks overlapping movements", () => {
   const first = logged(0);
   const active = buildQueue(setup, [first], now, first.sessionId);
-  assert.equal(active[0]?.exercise.id, row.id);
-  assert.equal(active[0]?.completed, 1);
-  assert.equal(active[0]?.readyAt, null);
+  assert.equal(active[0]?.exercise.id, press.id);
+  assert.equal(active[1]?.exercise.id, row.id);
+  assert.equal(active[1]?.completed, 1);
+  assert.equal(active[1]?.readyAt, null);
   assert.equal(
     active.find((q) => q.exercise.id === pull.id)?.readyAt,
     "2026-12-31T05:00:00.000Z",
@@ -157,12 +158,53 @@ test("a workout plan keeps its order, targets and exercises before any sets are 
     ],
   );
   const loggedSet = { ...logged(0, { sessionId }), exerciseId: carry.id };
-  assert.equal(
-    buildQueue(setup, [...history, loggedSet], now, sessionId, plan)[0]
-      ?.completed,
-    1,
+  const updated = buildQueue(
+    setup,
+    [...history, loggedSet],
+    now,
+    sessionId,
+    plan,
   );
+  assert.deepEqual(
+    updated.map((item) => item.exercise.id),
+    [press.id, row.id, carry.id],
+  );
+  assert.equal(updated[2]?.completed, 1);
 });
+
+test("fewest sets first, then most intervening sets, in planned and automatic workouts", () => {
+  const sessionId = randomUUID();
+  const plan = [row, press, pull].map(({ id }) => ({ exerciseId: id }));
+  const history = [press, row, press, row, pull].map((exercise, index) => ({
+    ...logged(0, { sessionId }),
+    exerciseId: exercise.id,
+    createdAt: new Date(now - (5 - index) * 1000).toISOString(),
+  }));
+  history.push({ ...logged(0), exerciseId: press.id });
+  for (const entries of [plan, []]) {
+    const queue = buildQueue(
+      setup,
+      history.toReversed(),
+      now,
+      sessionId,
+      entries,
+    );
+    assert.deepEqual(
+      queue.map((item) => [item.exercise.id, item.completed]),
+      [
+        [pull.id, 1],
+        [press.id, 2],
+        [row.id, 2],
+      ],
+    );
+  }
+  const finished = buildQueue(setup, history, now, sessionId, [
+    ...plan.slice(0, 2),
+    { exerciseId: pull.id, targetSets: 1 },
+  ]);
+  assert.equal(finished[0]?.exercise.id, press.id);
+});
+
 test("repeat hours and starting reps are exercise-specific", () => {
   const custom = {
     ...setup,
