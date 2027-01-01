@@ -102,7 +102,7 @@ export function Collection({
   action?: (card: Card, close: () => void) => ReactNode;
   children?: (card: Card) => ReactNode;
   hero?: boolean;
-  record?: boolean;
+  record?: boolean | "strip";
   catalog?: boolean;
 }) {
   const [layout, setLayout] = useQueryState(
@@ -171,6 +171,53 @@ export function Collection({
       : item.pictures.filter(
           (p, i, a) => a.findIndex((q) => q.label === p.label) === i,
         );
+    const strip = (
+      <div key={item.id} className="visual-strip">
+        {pictures.length ? (
+          pictures.map((p, index) => {
+            const image = (
+              <Image
+                src={previewSource(p)}
+                width={360}
+                height={270}
+                alt={p.label}
+                loading={eager && index === 0 ? "eager" : "lazy"}
+                unoptimized
+              />
+            );
+            if (catalog && item.href && !record)
+              return (
+                <Link
+                  className="visual-thumbnail"
+                  href={item.href}
+                  key={p.src}
+                  aria-label={`Open ${item.name}`}
+                >
+                  {image}
+                </Link>
+              );
+            return (
+              <button
+                className="visual-thumbnail"
+                type="button"
+                key={p.src}
+                aria-label={`View ${p.label}`}
+                onClick={() => {
+                  view({ item, index: item.pictures.indexOf(p) });
+                  show();
+                }}
+              >
+                {image}
+                {record === true && <small>{p.label}</small>}
+              </button>
+            );
+          })
+        ) : (
+          <Images className="m-3 text-muted-foreground" />
+        )}
+      </div>
+    );
+    if (record === "strip") return strip;
     return (
       <article
         id={large || !children ? undefined : `card-${item.id}`}
@@ -178,50 +225,7 @@ export function Collection({
         className="visual-card"
         data-large={large || hero || record || grid}
       >
-        <div className="visual-strip">
-          {pictures.length ? (
-            pictures.map((p, index) => {
-              const image = (
-                <Image
-                  src={previewSource(p)}
-                  width={360}
-                  height={270}
-                  alt={p.label}
-                  loading={eager && index === 0 ? "eager" : "lazy"}
-                  unoptimized
-                />
-              );
-              if (catalog && item.href && !record)
-                return (
-                  <Link
-                    className="visual-thumbnail"
-                    href={item.href}
-                    key={p.src}
-                    aria-label={`Open ${item.name}`}
-                  >
-                    {image}
-                  </Link>
-                );
-              return (
-                <button
-                  className="visual-thumbnail"
-                  type="button"
-                  key={p.src}
-                  aria-label={`View ${p.label}`}
-                  onClick={() => {
-                    view({ item, index: item.pictures.indexOf(p) });
-                    show();
-                  }}
-                >
-                  {image}
-                  {record && <small>{p.label}</small>}
-                </button>
-              );
-            })
-          ) : (
-            <Images className="m-3 text-muted-foreground" />
-          )}
-        </div>
+        {strip}
         {item.href && !record ? (
           <Link
             href={item.href}
@@ -300,7 +304,7 @@ export function Collection({
           <p>No matches. Try a different search.</p>
         )}
         {(catalog && !record ? matches : items).map((item, index) =>
-          card(item, false, index === 0 && (catalog || record || hero)),
+          card(item, false, index === 0 && (catalog || !!record || hero)),
         )}
       </div>
       <dialog

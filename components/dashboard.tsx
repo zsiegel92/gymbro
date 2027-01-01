@@ -30,6 +30,7 @@ import { SetEditor } from "./set-editor";
 import { SetProgress } from "./set-progress";
 import { Button } from "./ui/button";
 import { ConfirmAction } from "./ui/confirm-action";
+import { WorkoutExerciseCard } from "./workout-exercise-card";
 import { PlanFields } from "./workout-plan-editor";
 
 function metrics(value: Performance) {
@@ -78,16 +79,15 @@ export function Dashboard({
   const displayedPlan = draft ?? plan;
   const clearing = editing && !draft.length && plan.length > 0;
   const attempt = useRef<{ key: string; id: string } | null>(null);
-  const currentExercise = useRef<HTMLHeadingElement>(null);
+  const currentExercise = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
   const pending = saving || refreshing;
   const [planError, failPlan] = useState("");
   const [planNotice, announcePlan] = useState("");
-  const next = queue.find(
-    (q) =>
-      !q.readyAt &&
-      q.completed < (q.planned?.targetSets ?? q.exercise.setsPerSession ?? 3),
-  );
+  function queueTarget(entry: (typeof queue)[number]) {
+    return entry.planned?.targetSets ?? entry.exercise.setsPerSession ?? 3;
+  }
+  const next = queue.find((q) => !q.readyAt && q.completed < queueTarget(q));
   const selectedId = exercise.shape.id.safeParse(selected).data;
   const selectedExercise = setup.exercises.find((e) => e.id === selectedId);
   const item = selectedExercise ?? next?.exercise ?? queue[0]?.exercise;
@@ -135,15 +135,12 @@ export function Dashboard({
     .filter((exercise) => !exerciseIds.has(exercise.id))
     .sort((a, b) => lifetimeCount(b.id) - lifetimeCount(a.id));
   const galleryMax = gallery[0] ? lifetimeCount(gallery[0].id) : 0;
-  const nextExercise = queue
-    .filter((q) => q.exercise.id !== item?.id && !q.readyAt)
-    .find(
-      (q) =>
-        visibleHistory.filter(
-          (row) =>
-            row.sessionId === sessionId && row.exerciseId === q.exercise.id,
-        ).length < (q.planned?.targetSets ?? q.exercise.setsPerSession ?? 3),
-    )?.exercise;
+  const upcoming = queue.find(
+    (entry) =>
+      entry.exercise.id !== itemKey &&
+      !entry.readyAt &&
+      entry.completed < queueTarget(entry),
+  );
   function select(id: string) {
     void choose(id);
     place("");
@@ -227,12 +224,10 @@ export function Dashboard({
   function exerciseCard(
     exercise: (typeof setup.exercises)[number],
     {
-      label,
       canAdd = false,
       planIndex,
       targetSets,
     }: {
-      label?: string;
       canAdd?: boolean;
       planIndex?: number;
       targetSets?: number | null | undefined;
@@ -288,11 +283,6 @@ export function Dashboard({
           <span
             className={`grid w-full min-w-0 gap-1 p-3 ${canAdd ? "pr-16" : ""}`}
           >
-            {label && (
-              <span className="text-xs font-semibold text-primary">
-                {label}
-              </span>
-            )}
             <strong className="text-base leading-tight">{exercise.name}</strong>
             {card.detail && (
               <span className="text-sm text-muted-foreground">
@@ -357,7 +347,6 @@ export function Dashboard({
     announce("");
     const input = {
       exerciseId: item.id,
-
       sessionId,
       machineId: machine.id,
       performance,
@@ -437,27 +426,32 @@ export function Dashboard({
       </header>
       {finishError && <p role="alert">{finishError}</p>}
       <div className="workout-grid">
+        {item && type && baseline && (
+          <div
+            ref={currentExercise}
+            className="grid scroll-mt-4 auto-cols-fr grid-flow-col gap-2 sm:gap-3"
+          >
+            <WorkoutExerciseCard
+              card={movement(visuals, item)}
+              sessionId={sessionId}
+              completed={completed}
+              target={targetSets}
+            />
+            {upcoming && (
+              <WorkoutExerciseCard
+                card={movement(visuals, upcoming.exercise)}
+                sessionId={sessionId}
+                completed={upcoming.completed}
+                target={queueTarget(upcoming)}
+                onSwitch={() => select(upcoming.exercise.id)}
+                pending={pending}
+              />
+            )}
+          </div>
+        )}
         <section className="panel workout" key={sessionId}>
           {item && type && baseline ? (
             <>
-              <div className="flex items-center justify-between gap-2">
-                <h2 ref={currentExercise} className="scroll-mt-4">
-                  {item.name}
-                </h2>
-                <Link
-                  className="text-button text-sm"
-                  href={workoutDetailPath(`/exercises/${item.id}`, sessionId)}
-                >
-                  Details{" "}
-                  <ArrowUpRight className="inline size-4" aria-hidden="true" />
-                </Link>
-              </div>
-              <Collection
-                key={item.id}
-                title={`${item.name} photos`}
-                items={[movement(visuals, item)]}
-                record
-              />
               {machines.length > 1 && (
                 <details>
                   <summary>{machine?.name} · Change machine</summary>
@@ -482,9 +476,6 @@ export function Dashboard({
                   />
                 </details>
               )}
-              <strong aria-live="polite">
-                {completed} / {targetSets} sets this workout
-              </strong>
               <section
                 aria-label="Completed sets"
                 className="flex h-32 flex-col gap-2 rounded-lg bg-muted p-3"
@@ -557,16 +548,6 @@ export function Dashboard({
           <p role="status">{notice}</p>
           {error && <p role="alert">{error}</p>}
         </section>
-        {nextExercise && (
-          <ul aria-label="Next exercise">
-            {exerciseCard(nextExercise, {
-              targetSets: plan.find(
-                (entry) => entry.exerciseId === nextExercise.id,
-              )?.targetSets,
-              label: "Next exercise",
-            })}
-          </ul>
-        )}
         <section className="panel col-span-full grid gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2>Workout plan</h2>
