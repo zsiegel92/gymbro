@@ -1,12 +1,16 @@
 "use client";
-import { Plus } from "lucide-react";
+import { CopyPlus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { start } from "@/lib/actions";
+import { duplicate, start } from "@/lib/actions";
 import type { Setup } from "@/lib/gym/schemas";
 import { workoutDetailPath } from "@/lib/workouts/links";
 import { metrics as formatMetrics } from "@/lib/workouts/metrics";
+import {
+  exercisesByWorkout,
+  type RepeatedExercise,
+} from "@/lib/workouts/repeat";
 import type {
   PlannedExercise,
   VisitSummary,
@@ -47,6 +51,7 @@ export function Sessions({
   startGym,
   selected,
   plan,
+  repeated,
 }: {
   data: Setup;
   sessions: VisitSummary[];
@@ -55,6 +60,7 @@ export function Sessions({
   startGym?: string | undefined;
   selected?: string | undefined;
   plan: PlannedExercise[];
+  repeated: RepeatedExercise[];
 }) {
   const [point, showPoint] = useState<WorkoutSet | null>(null);
   const router = useRouter();
@@ -115,6 +121,8 @@ export function Sessions({
     }
   }
   const days = new Map(sessions.map((s) => [s.id, s.day]));
+  const workoutExercises = exercisesByWorkout(repeated);
+  const exerciseNames = new Map(data.exercises.map((e) => [e.id, e.name]));
   return (
     <div className="grid gap-5">
       {home && (
@@ -215,23 +223,75 @@ export function Sessions({
           )}
         </div>
         {!shown.length && <p>No completed workouts yet.</p>}
-        <div className="max-h-72 overflow-auto">
-          {shown.slice(0, home ? 3 : undefined).map((s) => (
-            <Link
-              className="flex flex-wrap justify-between gap-2 border-b py-4"
-              key={s.id}
-              href={`/workout/${s.id}`}
-            >
-              <strong>
-                {s.day} ·{" "}
-                {data.gyms.find((g) => g.id === s.gymId)?.name ?? "Workout"}
-              </strong>
-              <span>
-                {visits.get(s.id)?.length ?? 0} sets{" "}
-                {!s.finished ? "· Resume →" : "→"}
-              </span>
-            </Link>
-          ))}
+        <div className="max-h-96 overflow-auto">
+          {shown.slice(0, home ? 3 : undefined).map((s) => {
+            const gymName =
+              data.gyms.find((g) => g.id === s.gymId)?.name ?? "Workout";
+            const names = (workoutExercises.get(s.id) ?? []).map(
+              (entry) =>
+                exerciseNames.get(entry.exerciseId) ?? "Removed exercise",
+            );
+            const canDuplicate =
+              home &&
+              s.finished &&
+              names.length > 0 &&
+              data.gyms.some((g) => g.id === s.gymId);
+            return (
+              <div className="flex items-center gap-3 border-b py-3" key={s.id}>
+                <Link
+                  className="grid min-w-0 flex-1 gap-1 py-1"
+                  href={`/workout/${s.id}`}
+                >
+                  <span className="flex flex-wrap justify-between gap-x-2">
+                    <strong>
+                      {s.day} · {gymName}
+                    </strong>
+                    <span>
+                      {visits.get(s.id)?.length ?? 0} sets{" "}
+                      {!s.finished ? "· Resume →" : "→"}
+                    </span>
+                  </span>
+                  {names.length > 0 && (
+                    <span
+                      className="line-clamp-2 text-sm text-muted-foreground"
+                      title={names.join(", ")}
+                    >
+                      {names.join(", ")}
+                    </span>
+                  )}
+                </Link>
+                {canDuplicate && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="size-11"
+                    aria-label={`Duplicate workout from ${s.day} at ${gymName}`}
+                    title="Duplicate workout"
+                    disabled={starting}
+                    onClick={() => {
+                      setError("");
+                      startTransition(async () => {
+                        try {
+                          const visit = await duplicate({
+                            sessionId: s.id,
+                            day: localDay(),
+                          });
+                          startTransition(() =>
+                            router.push(`/workout/${visit.id}`),
+                          );
+                        } catch {
+                          setError("Could not duplicate workout. Try again.");
+                        }
+                      });
+                    }}
+                  >
+                    <CopyPlus aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
       {plan.length > 0 && (
