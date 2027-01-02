@@ -14,6 +14,11 @@ import type {
   WorkoutSet,
 } from "@/lib/workouts/schemas";
 import { type Card, Collection, equipmentCard, movement } from "./collection";
+import {
+  ExerciseChipGallery,
+  PlannedChipLegend,
+  WorkoutCardLink,
+} from "./exercise-chip-gallery";
 import { SetProgress } from "./set-progress";
 import { Button, buttonVariants } from "./ui/button";
 import { WorkoutListCard } from "./workout-list-card";
@@ -186,12 +191,12 @@ export function Sessions({
               (e) => e.id === rows[0]?.exerciseId,
             );
             return (
-              <Link
+              <WorkoutCardLink
                 href={`/workout/${s.id}`}
                 key={s.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
+                className="grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 rounded-xl border p-3 transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
               >
-                <div>
+                <div className="col-span-2 min-w-0 wrap-anywhere sm:col-span-1">
                   <strong>
                     {data.gyms.find((g) => g.id === s.gymId)?.name}
                   </strong>
@@ -201,10 +206,19 @@ export function Sessions({
                     {last && ` · Last: ${last.name}`}
                   </p>
                 </div>
-                <span className="rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground">
+                <div className="col-span-2 min-w-0 sm:row-start-2">
+                  <ExerciseChipGallery
+                    exercises={workoutExercises.get(s.id) ?? []}
+                  />
+                  <PlannedChipLegend
+                    exercises={workoutExercises.get(s.id) ?? []}
+                    className="block text-xs text-muted-foreground"
+                  />
+                </div>
+                <span className="col-span-2 rounded-lg bg-primary px-4 py-3 text-center font-semibold whitespace-nowrap text-primary-foreground sm:col-span-1 sm:col-start-2 sm:row-start-1">
                   Resume workout →
                 </span>
-              </Link>
+              </WorkoutCardLink>
             );
           })}
         </section>
