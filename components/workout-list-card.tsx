@@ -1,11 +1,7 @@
 "use client";
 import { ArrowUpRight, CopyPlus } from "lucide-react";
 import type { WorkoutListExercise } from "@/lib/workouts/schemas";
-import {
-  ExerciseChipGallery,
-  PlannedChipLegend,
-  WorkoutCardLink,
-} from "./exercise-chip-gallery";
+import { ExerciseChipGallery, WorkoutCardLink } from "./exercise-chip-gallery";
 import { Button } from "./ui/button";
 
 export function WorkoutListCard({
@@ -60,7 +56,6 @@ export function WorkoutListCard({
         >
           {totalSets} {totalSets === 1 ? "set" : "sets"}
           {!finished && " · Resume"}
-          <PlannedChipLegend exercises={exercises} />
         </span>
       </WorkoutCardLink>
       {canDuplicate && (
