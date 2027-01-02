@@ -9,6 +9,10 @@ export type PlannedEntry = PlannedExercise & {
   sessionId: string;
   position: number;
 };
+export type LoggedExercise = Pick<
+  WorkoutSet,
+  "id" | "sessionId" | "exerciseId" | "createdAt"
+>;
 export type RepeatedExercise = PlannedExercise & { sessionId: string };
 
 function groupByWorkout<T extends { sessionId: string }>(rows: T[]) {
@@ -24,7 +28,7 @@ function groupByWorkout<T extends { sessionId: string }>(rows: T[]) {
 function repeatWorkout(
   sessionId: string,
   plan: PlannedEntry[],
-  sets: WorkoutSet[],
+  sets: LoggedExercise[],
 ): RepeatedExercise[] {
   const repeated: RepeatedExercise[] = [...plan]
     .sort((a, b) => a.position - b.position)
@@ -61,7 +65,7 @@ function repeatWorkout(
  */
 export function repeatedExercises(
   plan: PlannedEntry[],
-  sets: WorkoutSet[],
+  sets: LoggedExercise[],
 ): RepeatedExercise[] {
   const plans = groupByWorkout(plan);
   const logged = groupByWorkout(sets);

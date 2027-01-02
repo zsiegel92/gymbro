@@ -84,6 +84,30 @@ export const duplicateInput = z.object({
   day: visit.shape.day,
 });
 export type DuplicateInput = z.infer<typeof duplicateInput>;
+export const workoutListRow = plannedExercise.extend({
+  sessionId: visit.shape.id,
+  name: z.string(),
+  defaultSets: z.int().positive(),
+  position: z.int().nonnegative().nullable(),
+  setId: z.uuid().nullable(),
+  createdAt: z
+    .date()
+    .transform((date) => date.toISOString())
+    .nullable(),
+  loggedSets: z.int().nonnegative().nullable(),
+});
+export const workoutListExercise = workoutListRow
+  .pick({
+    sessionId: true,
+    exerciseId: true,
+    targetSets: true,
+    targetWeight: true,
+    notes: true,
+    name: true,
+    defaultSets: true,
+  })
+  .extend({ loggedSets: z.int().nonnegative() });
+export type WorkoutListExercise = z.infer<typeof workoutListExercise>;
 export const logInput = z.object({
   id,
   sessionId: visit.shape.id.describe(

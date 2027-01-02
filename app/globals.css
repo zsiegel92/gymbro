@@ -1049,3 +1049,8 @@ body:has(.gallery[open]) {
 .dashboard:has(.workout-grid) {
   padding-top: 1rem;
 }
+
+.workout-chip-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}

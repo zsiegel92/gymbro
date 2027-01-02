@@ -11,11 +11,10 @@ import { trainingPerson } from "@/lib/auth/page-access";
 import { getSetup } from "@/lib/gym/queries";
 import {
   getHistory,
-  getPlanEntries,
+  getWorkoutListExercises,
   getWorkoutPlan,
   visits,
 } from "@/lib/workouts/queries";
-import { repeatedExercises } from "@/lib/workouts/repeat";
 import { buildQueue } from "@/lib/workouts/queue";
 
 export const gymSections = z.enum(["workout", "equipment", "exercises"]);
@@ -53,11 +52,11 @@ export async function TrainingPage({
 
   const training =
     section === "workout" || section === "workouts" || section === "history";
-  const [setup, sessions, history, planEntries] = await Promise.all([
+  const [setup, sessions, history, workoutListExercises] = await Promise.all([
     getSetup(person.id),
     training ? visits(person.id) : [],
     training ? getHistory(person.id, "all") : [],
-    training ? getPlanEntries(person.id) : [],
+    training ? getWorkoutListExercises(person.id) : [],
   ]);
   const session = sessions.find((s) => s.id === workoutId);
   if (workoutId && !session) notFound();
@@ -151,7 +150,7 @@ export async function TrainingPage({
           startGym={gymId}
           selected={workoutId}
           plan={plan}
-          repeated={repeatedExercises(planEntries, history)}
+          repeated={workoutListExercises}
           home={section === "workout" && !session}
         />
       ) : gym && section === "equipment" ? (

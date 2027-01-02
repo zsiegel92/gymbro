@@ -10,6 +10,7 @@ import {
   lt,
   ne,
   or,
+  sql,
 } from "drizzle-orm";
 import { z } from "zod";
 import { ApiError } from "../api/error";
@@ -26,7 +27,11 @@ import {
 import { getSetup } from "../gym/queries";
 import { settings, weights } from "../gym/schemas";
 import { buildQueue, progressWindow } from "./queue";
-import { repeatedExercises } from "./repeat";
+import {
+  type LoggedExercise,
+  type PlannedEntry,
+  repeatedExercises,
+} from "./repeat";
 import {
   type AppendPlanInput,
   type DuplicateInput,
@@ -44,6 +49,8 @@ import {
   visitSummary,
   type WorkoutPlan,
   type WorkoutSetInput,
+  workoutListExercise,
+  workoutListRow,
   workoutPlanLimit,
 } from "./schemas";
 
@@ -253,14 +260,102 @@ const planEntry = plannedExercise.extend({
   position: z.int().nonnegative(),
 });
 
-/** Planned exercises for every workout of the user, in one query. */
-export async function getPlanEntries(userId: string) {
-  const rows = await db
-    .select()
+/** Exercises and logged set counts for every workout of the user, in one query. */
+export async function getWorkoutListExercises(userId: string) {
+  const logged = db
+    .selectDistinctOn([workoutSets.sessionId, workoutSets.exerciseId], {
+      sessionId: workoutSets.sessionId,
+      exerciseId: workoutSets.exerciseId,
+      setId: workoutSets.id,
+      createdAt: workoutSets.createdAt,
+      loggedSets:
+        sql`count(*) over (partition by ${workoutSets.sessionId}, ${workoutSets.exerciseId})`
+          .mapWith(Number)
+          .as("logged_sets"),
+    })
+    .from(workoutSets)
+    .where(eq(workoutSets.userId, userId))
+    .orderBy(
+      workoutSets.sessionId,
+      workoutSets.exerciseId,
+      asc(workoutSets.createdAt),
+      asc(workoutSets.id),
+    )
+    .as("logged");
+  const planned = db
+    .select({
+      sessionId: workoutExercises.sessionId,
+      exerciseId: workoutExercises.exerciseId,
+      position: workoutExercises.position,
+      targetSets: workoutExercises.targetSets,
+      targetWeight: workoutExercises.targetWeight,
+      notes: workoutExercises.notes,
+    })
     .from(workoutExercises)
     .where(eq(workoutExercises.userId, userId))
-    .orderBy(asc(workoutExercises.sessionId), asc(workoutExercises.position));
-  return planEntry.array().parse(rows);
+    .as("planned");
+  const sessionId = sql`coalesce(${planned.sessionId}, ${logged.sessionId})`;
+  const exerciseId = sql`coalesce(${planned.exerciseId}, ${logged.exerciseId})`;
+  const rows = await db
+    .select({
+      sessionId,
+      exerciseId,
+      name: exercises.name,
+      defaultSets: exercises.setsPerSession,
+      position: planned.position,
+      targetSets: planned.targetSets,
+      targetWeight: planned.targetWeight,
+      notes: planned.notes,
+      setId: logged.setId,
+      createdAt: logged.createdAt,
+      loggedSets: logged.loggedSets,
+    })
+    .from(planned)
+    .fullJoin(
+      logged,
+      and(
+        eq(planned.sessionId, logged.sessionId),
+        eq(planned.exerciseId, logged.exerciseId),
+      ),
+    )
+    .innerJoin(
+      exercises,
+      and(eq(exercises.userId, userId), eq(exercises.id, exerciseId)),
+    );
+  const parsed = z.array(workoutListRow).parse(rows);
+  const plans: PlannedEntry[] = [];
+  const sets: LoggedExercise[] = [];
+  const details = new Map<string, (typeof parsed)[number]>();
+  for (const row of parsed) {
+    if (row.position != null) {
+      plans.push({
+        sessionId: row.sessionId,
+        exerciseId: row.exerciseId,
+        position: row.position,
+        targetSets: row.targetSets,
+        targetWeight: row.targetWeight,
+        notes: row.notes,
+      });
+    }
+    if (row.setId && row.createdAt) {
+      sets.push({
+        id: row.setId,
+        sessionId: row.sessionId,
+        exerciseId: row.exerciseId,
+        createdAt: row.createdAt,
+      });
+    }
+    details.set(`${row.sessionId}:${row.exerciseId}`, row);
+  }
+  return repeatedExercises(plans, sets).map((entry) => {
+    const row = details.get(`${entry.sessionId}:${entry.exerciseId}`);
+    return workoutListExercise.parse({
+      ...entry,
+      name: row?.name,
+      loggedSets: row?.loggedSets ?? 0,
+      defaultSets: row?.defaultSets,
+    });
+  });
 }
 
 /**
