@@ -92,14 +92,3 @@ export function ExerciseChipGallery({
     </ul>
   );
 }
-
-export function PlannedChipLegend({
-  exercises,
-  className = "ml-auto text-xs",
-}: {
-  exercises: WorkoutListExercise[];
-  className?: string;
-}) {
-  if (!exercises.some((entry) => entry.loggedSets === 0)) return null;
-  return <span className={className}>Dashed = planned sets</span>;
-}

@@ -14,11 +14,7 @@ import type {
   WorkoutSet,
 } from "@/lib/workouts/schemas";
 import { type Card, Collection, equipmentCard, movement } from "./collection";
-import {
-  ExerciseChipGallery,
-  PlannedChipLegend,
-  WorkoutCardLink,
-} from "./exercise-chip-gallery";
+import { ExerciseChipGallery, WorkoutCardLink } from "./exercise-chip-gallery";
 import { SetProgress } from "./set-progress";
 import { Button, buttonVariants } from "./ui/button";
 import { WorkoutListCard } from "./workout-list-card";
@@ -209,10 +205,6 @@ export function Sessions({
                 <div className="col-span-2 min-w-0 sm:row-start-2">
                   <ExerciseChipGallery
                     exercises={workoutExercises.get(s.id) ?? []}
-                  />
-                  <PlannedChipLegend
-                    exercises={workoutExercises.get(s.id) ?? []}
-                    className="block text-xs text-muted-foreground"
                   />
                 </div>
                 <span className="col-span-2 rounded-lg bg-primary px-4 py-3 text-center font-semibold whitespace-nowrap text-primary-foreground sm:col-span-1 sm:col-start-2 sm:row-start-1">
