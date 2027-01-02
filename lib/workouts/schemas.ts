@@ -79,6 +79,11 @@ export const startInput = visit.pick({ day: true, gymId: true }).extend({
   exercises: plan.optional(),
 });
 export type StartInput = z.infer<typeof startInput>;
+export const duplicateInput = z.object({
+  sessionId: visit.shape.id,
+  day: visit.shape.day,
+});
+export type DuplicateInput = z.infer<typeof duplicateInput>;
 export const logInput = z.object({
   id,
   sessionId: visit.shape.id.describe(

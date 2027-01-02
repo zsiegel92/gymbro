@@ -1,5 +1,16 @@
 import { isDeepStrictEqual } from "node:util";
-import { and, count, desc, eq, gte, inArray, lt, ne, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  ne,
+  or,
+} from "drizzle-orm";
 import { z } from "zod";
 import { ApiError } from "../api/error";
 import { db } from "../db/db";
@@ -15,9 +26,12 @@ import {
 import { getSetup } from "../gym/queries";
 import { settings, weights } from "../gym/schemas";
 import { buildQueue, progressWindow } from "./queue";
+import { repeatedExercises } from "./repeat";
 import {
   type AppendPlanInput,
+  type DuplicateInput,
   type PlannedExercise,
+  plannedExercise,
   plannedVisit,
   type SetKey,
   type SetUpdate,
@@ -232,6 +246,70 @@ export async function visits(userId: string) {
       queuedExercises,
     })),
   );
+}
+
+const planEntry = plannedExercise.extend({
+  sessionId: visit.shape.id,
+  position: z.int().nonnegative(),
+});
+
+/** Planned exercises for every workout of the user, in one query. */
+export async function getPlanEntries(userId: string) {
+  const rows = await db
+    .select()
+    .from(workoutExercises)
+    .where(eq(workoutExercises.userId, userId))
+    .orderBy(asc(workoutExercises.sessionId), asc(workoutExercises.position));
+  return planEntry.array().parse(rows);
+}
+
+/**
+ * Start a new workout at the same gym as a prior workout, with that
+ * workout's exercises queued in its plan. Exercises whose equipment is no
+ * longer at the gym are left out.
+ */
+export async function duplicateVisit(
+  userId: string,
+  { sessionId, day }: DuplicateInput,
+) {
+  const source = await findVisit(userId, sessionId);
+  if (!source) throw new ApiError(404, "Workout not found");
+  const [plan, sets, available] = await Promise.all([
+    db
+      .select()
+      .from(workoutExercises)
+      .where(planScope(userId, sessionId))
+      .orderBy(asc(workoutExercises.position)),
+    db
+      .select()
+      .from(workoutSets)
+      .where(
+        and(
+          eq(workoutSets.userId, userId),
+          eq(workoutSets.sessionId, sessionId),
+        ),
+      ),
+    db
+      .selectDistinct({ id: exercises.id })
+      .from(exercises)
+      .innerJoin(
+        machines,
+        and(
+          eq(machines.userId, exercises.userId),
+          eq(machines.machineTypeId, exercises.machineTypeId),
+          eq(machines.gymId, source.gymId),
+        ),
+      )
+      .where(eq(exercises.userId, userId)),
+  ]);
+  const usable = new Set(available.map((row) => row.id));
+  const repeated = repeatedExercises(
+    planEntry.array().parse(plan),
+    z.array(dbSet).parse(sets),
+  )
+    .filter((entry) => usable.has(entry.exerciseId))
+    .map(({ sessionId: _source, ...entry }) => entry);
+  return startVisit(userId, { day, gymId: source.gymId, exercises: repeated });
 }
 
 export async function editSet(userId: string, input: SetUpdate) {
